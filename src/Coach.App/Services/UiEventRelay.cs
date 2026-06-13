@@ -41,13 +41,13 @@ public sealed class UiEventRelay
     private Task OnSessionStartedAsync(AppEvent evt)
     {
         if (evt.Payload is MeetingSession session)
-            SessionStarted?.Invoke(session);
+            UiThread.Post(() => SessionStarted?.Invoke(session));
         return Task.CompletedTask;
     }
 
     private Task OnSessionEndedAsync(AppEvent evt)
     {
-        SessionEnded?.Invoke(evt.Payload);
+        UiThread.Post(() => SessionEnded?.Invoke(evt.Payload));
         return Task.CompletedTask;
     }
 
@@ -58,7 +58,7 @@ public sealed class UiEventRelay
             var mins = (int)(seg.StartTs / 60);
             var secs = (int)(seg.StartTs % 60);
             var ts = $"{mins:00}:{secs:00}";
-            TranscriptSegment?.Invoke(seg.Text, ts, seg.Language, seg.Speaker);
+            UiThread.Post(() => TranscriptSegment?.Invoke(seg.Text, ts, seg.Language, seg.Speaker));
         }
 
         return Task.CompletedTask;
@@ -66,25 +66,26 @@ public sealed class UiEventRelay
 
     private Task OnSuggestionsReadyAsync(AppEvent evt)
     {
-        SuggestionsReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        var payload = PayloadHelper.AsDictionary(evt.Payload);
+        UiThread.Post(() => SuggestionsReady?.Invoke(payload));
         return Task.CompletedTask;
     }
 
     private Task OnSummaryReadyAsync(AppEvent evt)
     {
-        SummaryReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => SummaryReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 
     private Task OnActionsReadyAsync(AppEvent evt)
     {
-        ActionsReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => ActionsReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 
     private Task OnFeedbackReadyAsync(AppEvent evt)
     {
-        FeedbackReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => FeedbackReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 
@@ -95,7 +96,7 @@ public sealed class UiEventRelay
         var detail = payload.GetValueOrDefault("detail")?.ToString() ?? "";
         var bh = PayloadHelper.ReadDouble(payload, "bh_rms");
         var mic = PayloadHelper.ReadDouble(payload, "mic_rms");
-        StatusChanged?.Invoke(status, detail, bh, mic);
+        UiThread.Post(() => StatusChanged?.Invoke(status, detail, bh, mic));
         return Task.CompletedTask;
     }
 
@@ -109,37 +110,37 @@ public sealed class UiEventRelay
             long l => (int)l,
             _ => int.TryParse(payload.GetValueOrDefault("chunks")?.ToString(), out var parsed) ? parsed : 0
         };
-        DocumentIngested?.Invoke(filename, chunks);
+        UiThread.Post(() => DocumentIngested?.Invoke(filename, chunks));
         return Task.CompletedTask;
     }
 
     private Task OnCvReshapeReadyAsync(AppEvent evt)
     {
-        CvReshapeReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => CvReshapeReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 
     private Task OnCoverLetterReadyAsync(AppEvent evt)
     {
-        CoverLetterReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => CoverLetterReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 
     private Task OnJdMatchReadyAsync(AppEvent evt)
     {
-        JdMatchReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => JdMatchReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 
     private Task OnKeywordAnalysisReadyAsync(AppEvent evt)
     {
-        KeywordAnalysisReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => KeywordAnalysisReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 
     private Task OnLinkedInOptimizeReadyAsync(AppEvent evt)
     {
-        LinkedInOptimizeReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload));
+        UiThread.Post(() => LinkedInOptimizeReady?.Invoke(PayloadHelper.AsDictionary(evt.Payload)));
         return Task.CompletedTask;
     }
 }

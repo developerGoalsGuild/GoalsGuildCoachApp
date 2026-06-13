@@ -145,7 +145,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _elapsedSeconds++;
         var m = _elapsedSeconds / 60;
         var s = _elapsedSeconds % 60;
-        TimerText = $"{m:00}:{s:00}";
+        var text = $"{m:00}:{s:00}";
+        UiThread.Post(() => TimerText = text);
     }
 
     private void SetStatusState(string state)

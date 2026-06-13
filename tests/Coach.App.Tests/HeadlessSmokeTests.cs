@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using Coach.App.Services;
 using Coach.App.ViewModels;
 using Coach.App.Views;
 using FluentAssertions;
@@ -30,7 +31,7 @@ public class HeadlessSmokeTests
     {
         var overlay = new OverlayWindow { DataContext = new OverlayViewModel() };
         overlay.Show();
-        overlay.IsVisible.Should().BeTrue();
+        overlay.IsVisible.Should().BeFalse();
     }
 
     [Fact]

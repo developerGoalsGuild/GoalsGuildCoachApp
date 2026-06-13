@@ -206,13 +206,18 @@ public sealed partial class OverlayViewModel : ViewModelBase
 {
     [ObservableProperty] private bool _isVisible;
     [ObservableProperty] private bool _isLive;
+    [ObservableProperty] private bool _showEmptyHint = true;
 
     public ObservableCollection<string> Suggestions { get; } = new();
 
     public void Show() => IsVisible = true;
     public void Hide() => IsVisible = false;
 
-    public void Clear() => Suggestions.Clear();
+    public void Clear()
+    {
+        Suggestions.Clear();
+        ShowEmptyHint = true;
+    }
 
     public void AddSuggestions(IEnumerable<string> items)
     {
@@ -220,6 +225,7 @@ public sealed partial class OverlayViewModel : ViewModelBase
             Suggestions.Insert(0, item);
         while (Suggestions.Count > 8)
             Suggestions.RemoveAt(Suggestions.Count - 1);
+        ShowEmptyHint = Suggestions.Count == 0;
         IsVisible = Suggestions.Count > 0;
     }
 }

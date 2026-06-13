@@ -6,7 +6,7 @@
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding WindowTitle}"
         Width="1280" Height="860" MinWidth="1000" MinHeight="720"
-        Icon="/Assets/icon.png">
+        Icon="avares://Coach.App/Assets/icon.png">
   <Window.DataTemplates>
     <DataTemplate DataType="vm:DashboardViewModel">
       <panels:DashboardPanel />

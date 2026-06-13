@@ -6,8 +6,10 @@
         Width="360" SizeToContent="Height"
         CanResize="False" ShowInTaskbar="False"
         Topmost="True" SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        ExtendClientAreaToDecorationsHint="True"
         Background="Transparent"
-        IsVisible="{Binding IsVisible}">
+        IsVisible="False">
   <Border Background="#CC1C1C1E" CornerRadius="12" BorderBrush="#3A3A3C" BorderThickness="1" Padding="10" Margin="8">
     <StackPanel Spacing="8">
       <Grid ColumnDefinitions="*,Auto">
@@ -16,7 +18,7 @@
       </Grid>
       <ListBox ItemsSource="{Binding Suggestions}" MaxHeight="420" />
       <TextBlock Text="Tips will appear here during calls." Foreground="{StaticResource MutedBrush}"
-                 IsVisible="{Binding !Suggestions.Count}" />
+                 IsVisible="{Binding ShowEmptyHint}" />
     </StackPanel>
   </Border>
 </Window>

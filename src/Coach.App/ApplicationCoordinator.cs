@@ -3,6 +3,7 @@ using Coach.App.DeepLink;
 using Coach.App.I18n;
 using Coach.App.Services;
 using Coach.App.ViewModels;
+using Coach.App.Views;
 using Coach.Core.Config;
 using Coach.Core.Core;
 using Coach.Licensing;
@@ -39,6 +40,12 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
     public TrayIconService Tray => _tray;
     public DeepLinkHandler DeepLink => _deepLink;
     public AppComponents Components => _components;
+    private OverlayWindow? _overlayWindow;
+
+    public void AttachOverlay(OverlayWindow overlay)
+    {
+        _overlayWindow = overlay;
+    }
 
     private void BuildViewModels()
     {
@@ -95,16 +102,23 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
         _relay.DocumentIngested += (_, _) => RefreshRagCount();
         _relay.SessionStarted += _ =>
         {
-            _tray.SetSessionActive(true);
-            OverlayViewModel.IsLive = true;
-            OverlayViewModel.Show();
-            OverlayViewModel.Clear();
+            UiThread.Post(() =>
+            {
+                _tray.SetSessionActive(true);
+                OverlayViewModel.IsLive = true;
+                OverlayViewModel.Show();
+                OverlayViewModel.Clear();
+                _overlayWindow?.Show();
+            });
         };
         _relay.SessionEnded += _ =>
         {
-            _tray.SetSessionActive(false);
-            OverlayViewModel.IsLive = false;
-            _components.SessionManager.ClearCurrentSession();
+            UiThread.Post(() =>
+            {
+                _tray.SetSessionActive(false);
+                OverlayViewModel.IsLive = false;
+                _components.SessionManager.ClearCurrentSession();
+            });
         };
         _relay.CvReshapeReady += payload => MainViewModel.Career.ResultText = FormatResult(payload);
         _relay.CoverLetterReady += payload => MainViewModel.Career.ResultText = FormatResult(payload);
@@ -180,16 +194,34 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
 
     private async Task RunBackgroundAsync(CancellationToken cancellationToken)
     {
-        var docsTask = _components.DocsWatcher is not null
-            ? Task.Run(async () =>
-            {
-                await _components.DocsWatcher.ScanAndIngestAsync(cancellationToken);
-                await _components.DocsWatcher.WatchAsync(cancellationToken);
-            }, cancellationToken)
-            : Task.CompletedTask;
+        try
+        {
+            var docsTask = _components.DocsWatcher is not null
+                ? Task.Run(async () =>
+                {
+                    await _components.DocsWatcher.ScanAndIngestAsync(cancellationToken);
+                    await _components.DocsWatcher.WatchAsync(cancellationToken);
+                }, cancellationToken)
+                : Task.CompletedTask;
 
-        var heartbeatTask = _components.LicenseService.HeartbeatForeverAsync(cancellationToken);
-        await Task.WhenAll(docsTask, heartbeatTask);
+            var heartbeatTask = _components.LicenseService.HeartbeatForeverAsync(cancellationToken);
+            await Task.WhenAll(docsTask, heartbeatTask);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("license", StringComparison.OrdinalIgnoreCase))
+        {
+            UiThread.Post(() =>
+            {
+                _tray.Notify("License ended", "Please re-activate GoalsGuild Coach.");
+                MainViewModel.NavigateTo("settings");
+            });
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Log(ex, "RunBackgroundAsync");
+        }
     }
 
     private async Task StartSessionAsync(string title)
