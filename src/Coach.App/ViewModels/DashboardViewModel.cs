@@ -36,8 +36,13 @@ public sealed partial class DashboardViewModel : ViewModelBase
 {
     [ObservableProperty] private bool _isLive;
     [ObservableProperty] private bool _isTranscribing;
-    [ObservableProperty] private bool _canStart = true;
-    [ObservableProperty] private bool _canEnd;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StartSessionCommand))]
+    private bool _canStart = true;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(EndSessionCommand))]
+    private bool _canEnd;
     [ObservableProperty] private bool _speakerSwap;
     [ObservableProperty] private int _ragCount;
     [ObservableProperty] private double _micLevel;
@@ -54,7 +59,7 @@ public sealed partial class DashboardViewModel : ViewModelBase
     public event Action? EndSessionRequested;
     public event Action<bool>? SpeakerSwapRequested;
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanStart))]
     private void StartSession()
     {
         if (string.IsNullOrWhiteSpace(SessionTitle))
@@ -80,7 +85,6 @@ public sealed partial class DashboardViewModel : ViewModelBase
         IsTranscribing = true;
         TranscriptLines.Clear();
         TipsHistory.Clear();
-        EndSessionCommand.NotifyCanExecuteChanged();
     }
 
     public void OnSessionEnded()
@@ -89,7 +93,6 @@ public sealed partial class DashboardViewModel : ViewModelBase
         CanStart = true;
         CanEnd = false;
         IsTranscribing = false;
-        EndSessionCommand.NotifyCanExecuteChanged();
     }
 
     public void AddTranscriptLine(string text, string timestamp, string speaker)

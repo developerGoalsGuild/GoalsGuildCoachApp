@@ -172,11 +172,70 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _callMonitoring = true;
     [ObservableProperty] private string _statusMessage = "";
 
+    [ObservableProperty] private string _llmProvider = "ollama";
+    [ObservableProperty] private string _llmModel = "";
+    [ObservableProperty] private string _ollamaBaseUrl = "";
+    [ObservableProperty] private string _transcriptionProvider = "local";
+    [ObservableProperty] private string _whisperModel = "large-v3-turbo-q4";
+    [ObservableProperty] private string _transcriptionModel = "";
+    [ObservableProperty] private string _languageHint = "pt";
+    [ObservableProperty] private string _audioCaptureMode = "native";
+    [ObservableProperty] private string _blackholeDeviceName = "";
+    [ObservableProperty] private string _ragEmbedProvider = "ollama";
+    [ObservableProperty] private double _transcriptionSegmentDuration = 3.0;
+    [ObservableProperty] private double _transcriptionOverlapDuration = 0.5;
+    [ObservableProperty] private int _suggestionInterval = 20;
+    [ObservableProperty] private int _engagementWeeklyGoal = 3;
+
+    [ObservableProperty] private string _openAiApiKey = "";
+    [ObservableProperty] private string _anthropicApiKey = "";
+    [ObservableProperty] private string _geminiApiKey = "";
+    [ObservableProperty] private string _groqApiKey = "";
+    [ObservableProperty] private string _openrouterApiKey = "";
+    [ObservableProperty] private string _deepgramApiKey = "";
+    [ObservableProperty] private string _notionToken = "";
+
     public IReadOnlyList<string> LanguageOptions { get; } = ["en", "pt", "es", "fr"];
+    public IReadOnlyList<string> LlmProviders { get; } =
+        ["ollama", "mlx_lm", "openai", "anthropic", "gemini", "groq", "openrouter"];
+    public IReadOnlyList<string> TranscriptionProviders { get; } =
+        ["local", "openai", "groq", "deepgram"];
+    public IReadOnlyList<string> LanguageHints { get; } = ["auto", "en", "pt", "es", "fr"];
+    public IReadOnlyList<string> AudioCaptureModes { get; } =
+        ["native", "virtual", "mic_only", "auto"];
+    public IReadOnlyList<string> RagEmbedProviders { get; } = ["ollama", "mlx"];
 
     public event Action? SaveRequested;
     public event Action? ClearSessionsRequested;
     public event Action? ClearKnowledgeRequested;
+
+    public static SettingsViewModel FromSettings(Coach.Core.Config.Settings s) => new()
+    {
+        UiLanguage = s.UiLanguage,
+        SpeakerSwap = s.SpeakerSwap,
+        CallMonitoring = s.CallMonitoringEnabled,
+        LlmProvider = s.LlmProvider,
+        LlmModel = s.LlmModel,
+        OllamaBaseUrl = s.OllamaBaseUrl,
+        TranscriptionProvider = s.TranscriptionProvider,
+        WhisperModel = s.WhisperModel,
+        TranscriptionModel = s.TranscriptionModel,
+        LanguageHint = s.LanguageHint,
+        AudioCaptureMode = s.AudioCaptureMode,
+        BlackholeDeviceName = s.BlackholeDeviceName,
+        RagEmbedProvider = s.RagEmbedProvider,
+        TranscriptionSegmentDuration = s.TranscriptionSegmentDuration,
+        TranscriptionOverlapDuration = s.TranscriptionOverlapDuration,
+        SuggestionInterval = s.SuggestionInterval,
+        EngagementWeeklyGoal = s.EngagementWeeklyGoal,
+        OpenAiApiKey = s.OpenAiApiKey,
+        AnthropicApiKey = s.AnthropicApiKey,
+        GeminiApiKey = s.GeminiApiKey,
+        GroqApiKey = s.GroqApiKey,
+        OpenrouterApiKey = s.OpenRouterApiKey,
+        DeepgramApiKey = s.DeepgramApiKey,
+        NotionToken = s.NotionToken
+    };
 
     [RelayCommand]
     private void Save() => SaveRequested?.Invoke();

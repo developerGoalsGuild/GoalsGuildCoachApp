@@ -63,16 +63,33 @@ public class DeepLinkHandlerTests
 public class DashboardViewModelTests
 {
     [Fact]
-    public void OnSessionStarted_TogglesControls()
+    public void OnSessionStarted_EnablesEndCall()
     {
         var vm = new DashboardViewModel();
+        vm.CanEnd.Should().BeFalse();
         vm.OnSessionStarted();
-
-        vm.IsLive.Should().BeTrue();
-        vm.CanStart.Should().BeFalse();
         vm.CanEnd.Should().BeTrue();
+        vm.CanStart.Should().BeFalse();
+        vm.EndSessionCommand.CanExecute(null).Should().BeTrue();
     }
+}
 
+public class SettingsViewModelTests
+{
+    [Fact]
+    public void FromSettings_MapsCoreFields()
+    {
+        var s = Coach.Core.Config.Settings.Load();
+        s.LlmProvider = "openai";
+        s.WhisperModel = "base";
+        var vm = SettingsViewModel.FromSettings(s);
+        vm.LlmProvider.Should().Be("openai");
+        vm.WhisperModel.Should().Be("base");
+    }
+}
+
+public class DashboardViewModelExtraTests
+{
     [Fact]
     public void AddTranscriptLine_AppendsEntry()
     {

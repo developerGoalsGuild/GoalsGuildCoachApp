@@ -50,8 +50,8 @@
 
       <StackPanel Orientation="Horizontal" Spacing="10">
         <TextBox Width="280" Watermark="Interview title" Text="{Binding SessionTitle}" />
-        <Button Classes="primary" Content="▶ Start Recording" Command="{Binding StartSessionCommand}" IsEnabled="{Binding CanStart}" />
-        <Button Classes="danger" Content="■ End Call" Command="{Binding EndSessionCommand}" />
+        <Button Classes="primary" Content="▶ Start Recording" Command="{Binding StartSessionCommand}" />
+        <Button Classes="danger" Content="■ End Call" Command="{Binding EndSessionCommand}" IsEnabled="{Binding CanEnd}" />
         <ToggleButton Content="Invert Speakers" IsChecked="{Binding SpeakerSwap}" Command="{Binding ToggleSpeakerSwapCommand}" />
       </StackPanel>
     </StackPanel>

@@ -55,12 +55,16 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
         var review = new ReviewViewModel();
         var practice = new PracticeViewModel();
         var career = new CareerViewModel();
-        var settings = new SettingsViewModel
-        {
-            UiLanguage = _components.Settings.UiLanguage,
-            SpeakerSwap = _components.Settings.SpeakerSwap,
-            CallMonitoring = _components.Settings.CallMonitoringEnabled
-        };
+        var settings = SettingsViewModel.FromSettings(_components.Settings);
+        var secrets = new FileSecretStore(_components.Settings.DataDir);
+        settings.OpenAiApiKey = secrets.GetSecret("OPENAI_API_KEY");
+        settings.AnthropicApiKey = secrets.GetSecret("ANTHROPIC_API_KEY");
+        settings.GeminiApiKey = secrets.GetSecret("GEMINI_API_KEY");
+        settings.GroqApiKey = secrets.GetSecret("GROQ_API_KEY");
+        settings.OpenrouterApiKey = secrets.GetSecret("OPENROUTER_API_KEY");
+        settings.DeepgramApiKey = secrets.GetSecret("DEEPGRAM_API_KEY");
+        settings.NotionToken = secrets.GetSecret("NOTION_TOKEN");
+        settings.LicenseKey = secrets.GetSecret("GOALSGUILD_LICENSE_KEY");
         var help = new HelpViewModel();
         help.RefreshStrings();
 
@@ -234,6 +238,8 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
         if (session is null)
             return;
 
+        UiThread.Post(() => MainViewModel.Dashboard.OnSessionStarted());
+
         _audioBridge = new AudioPipelineBridge();
         _components.Pipeline.SetSession(session);
         _components.Pipeline.SetSpeakerSwap(_components.Settings.SpeakerSwap);
@@ -244,7 +250,8 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
 
         if (!captureOk)
         {
-            _components.SessionManager.ClearCurrentSession();
+            await _components.SessionManager.EndSessionAsync().ConfigureAwait(false);
+            UiThread.Post(() => MainViewModel.Dashboard.OnSessionEnded());
             _tray.Notify("Recording failed", "Could not start audio capture.");
             await _audioBridge.DisposeAsync();
             _audioBridge = null;
@@ -265,6 +272,7 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
         }
 
         await _components.SessionManager.EndSessionAsync().ConfigureAwait(false);
+        UiThread.Post(() => MainViewModel.Dashboard.OnSessionEnded());
         _tray.Notify("Session Ended", "Generating summary & feedback…");
     }
 
@@ -403,22 +411,58 @@ public sealed class ApplicationCoordinator : IAsyncDisposable
 
     private void SaveSettings()
     {
+        var vm = MainViewModel.Settings;
         var overrides = new Dictionary<string, string>
         {
-            ["UI_LANGUAGE"] = MainViewModel.Settings.UiLanguage,
-            ["SPEAKER_SWAP"] = MainViewModel.Settings.SpeakerSwap ? "1" : "0",
-            ["CALL_MONITORING_ENABLED"] = MainViewModel.Settings.CallMonitoring ? "1" : "0"
+            ["UI_LANGUAGE"] = vm.UiLanguage,
+            ["SPEAKER_SWAP"] = vm.SpeakerSwap ? "1" : "0",
+            ["CALL_MONITORING_ENABLED"] = vm.CallMonitoring ? "1" : "0",
+            ["LLM_PROVIDER"] = vm.LlmProvider,
+            ["LLM_MODEL"] = vm.LlmModel,
+            ["OLLAMA_BASE_URL"] = vm.OllamaBaseUrl,
+            ["TRANSCRIPTION_PROVIDER"] = vm.TranscriptionProvider,
+            ["TRANSCRIPTION_MODEL"] = vm.TranscriptionModel,
+            ["WHISPER_MODEL"] = vm.WhisperModel,
+            ["LANGUAGE_HINT"] = vm.LanguageHint,
+            ["AUDIO_CAPTURE_MODE"] = vm.AudioCaptureMode,
+            ["BLACKHOLE_DEVICE_NAME"] = vm.BlackholeDeviceName,
+            ["RAG_EMBED_PROVIDER"] = vm.RagEmbedProvider,
+            ["TRANSCRIPTION_SEGMENT_DURATION"] = vm.TranscriptionSegmentDuration.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["TRANSCRIPTION_OVERLAP_DURATION"] = vm.TranscriptionOverlapDuration.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["SUGGESTION_INTERVAL"] = vm.SuggestionInterval.ToString(),
+            ["ENGAGEMENT_WEEKLY_GOAL"] = vm.EngagementWeeklyGoal.ToString()
         };
-        if (!string.IsNullOrWhiteSpace(MainViewModel.Settings.LicenseKey))
-            overrides["GOALSGUILD_LICENSE_KEY"] = MainViewModel.Settings.LicenseKey;
+
+        var secrets = new FileSecretStore(_components.Settings.DataDir);
+        secrets.SetSecret("OPENAI_API_KEY", vm.OpenAiApiKey);
+        secrets.SetSecret("ANTHROPIC_API_KEY", vm.AnthropicApiKey);
+        secrets.SetSecret("GEMINI_API_KEY", vm.GeminiApiKey);
+        secrets.SetSecret("GROQ_API_KEY", vm.GroqApiKey);
+        secrets.SetSecret("OPENROUTER_API_KEY", vm.OpenrouterApiKey);
+        secrets.SetSecret("DEEPGRAM_API_KEY", vm.DeepgramApiKey);
+        secrets.SetSecret("NOTION_TOKEN", vm.NotionToken);
+        if (!string.IsNullOrWhiteSpace(vm.LicenseKey))
+            secrets.SetSecret("GOALSGUILD_LICENSE_KEY", vm.LicenseKey);
 
         Settings.WriteEnvFile(overrides);
         Settings.RefreshRuntimeSettings(_components.Settings);
+        ApplySecretsFromStore(_components.Settings, secrets);
         Strings.SetLanguage(_components.Settings.UiLanguage);
         MainViewModel.RetranslateUi();
         _components.Pipeline.SetSpeakerSwap(_components.Settings.SpeakerSwap);
-        MainViewModel.Settings.StatusMessage = Strings.T("settings_saved");
-        _tray.Notify(Strings.T("settings_title"), MainViewModel.Settings.StatusMessage);
+        vm.StatusMessage = Strings.T("settings_saved");
+        _tray.Notify(Strings.T("settings_title"), vm.StatusMessage);
+    }
+
+    private static void ApplySecretsFromStore(Coach.Core.Config.Settings settings, FileSecretStore secrets)
+    {
+        settings.OpenAiApiKey = secrets.GetSecret("OPENAI_API_KEY");
+        settings.AnthropicApiKey = secrets.GetSecret("ANTHROPIC_API_KEY");
+        settings.GeminiApiKey = secrets.GetSecret("GEMINI_API_KEY");
+        settings.GroqApiKey = secrets.GetSecret("GROQ_API_KEY");
+        settings.OpenRouterApiKey = secrets.GetSecret("OPENROUTER_API_KEY");
+        settings.DeepgramApiKey = secrets.GetSecret("DEEPGRAM_API_KEY");
+        settings.NotionToken = secrets.GetSecret("NOTION_TOKEN");
     }
 
     private void HandleActivationDeepLink(Dictionary<string, string> payload)

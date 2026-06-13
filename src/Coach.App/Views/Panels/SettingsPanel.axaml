@@ -4,20 +4,96 @@
              x:Class="Coach.App.Views.Panels.SettingsPanel"
              x:DataType="vm:SettingsViewModel">
   <ScrollViewer Padding="20">
-    <StackPanel Spacing="12" MaxWidth="560">
+    <StackPanel Spacing="16" MaxWidth="720">
       <TextBlock Text="Settings" FontSize="20" FontWeight="Bold" />
-      <StackPanel Spacing="6">
-        <TextBlock Text="UI language" />
-        <ComboBox SelectedItem="{Binding UiLanguage}" ItemsSource="{Binding LanguageOptions}" Width="220" />
-      </StackPanel>
-      <StackPanel Spacing="6">
-        <TextBlock Text="License email" />
-        <TextBox Text="{Binding LicenseEmail}" />
-        <TextBlock Text="License key" />
-        <TextBox Text="{Binding LicenseKey}" />
-      </StackPanel>
-      <CheckBox Content="Invert speakers by default" IsChecked="{Binding SpeakerSwap}" />
-      <CheckBox Content="Call monitoring enabled" IsChecked="{Binding CallMonitoring}" />
+      <TextBlock Text="Changes are saved to your local .env file. Restart the app if audio or model providers do not pick up immediately."
+                 Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+
+      <Expander Header="General" IsExpanded="True">
+        <StackPanel Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="UI language" />
+          <ComboBox SelectedItem="{Binding UiLanguage}" ItemsSource="{Binding LanguageOptions}" Width="240" />
+          <CheckBox Content="Invert speakers by default" IsChecked="{Binding SpeakerSwap}" />
+          <CheckBox Content="Background call monitoring (Teams / Meet / WhatsApp)" IsChecked="{Binding CallMonitoring}" />
+          <TextBlock Text="Weekly coaching goal (sessions)" />
+          <NumericUpDown Value="{Binding EngagementWeeklyGoal}" Minimum="1" Maximum="14" Width="120" />
+        </StackPanel>
+      </Expander>
+
+      <Expander Header="License">
+        <StackPanel Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="License email" />
+          <TextBox Text="{Binding LicenseEmail}" />
+          <TextBlock Text="License key" />
+          <TextBox Text="{Binding LicenseKey}" PasswordChar="•" />
+        </StackPanel>
+      </Expander>
+
+      <Expander Header="LLM (coaching AI)" IsExpanded="True">
+        <StackPanel Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="Provider" />
+          <ComboBox SelectedItem="{Binding LlmProvider}" ItemsSource="{Binding LlmProviders}" Width="320" />
+          <TextBlock Text="Model (blank = provider default)" />
+          <TextBox Text="{Binding LlmModel}" />
+          <TextBlock Text="Ollama base URL" />
+          <TextBox Text="{Binding OllamaBaseUrl}" />
+          <TextBlock Text="Suggestion interval (seconds)" />
+          <NumericUpDown Value="{Binding SuggestionInterval}" Minimum="5" Maximum="120" Width="120" />
+        </StackPanel>
+      </Expander>
+
+      <Expander Header="Speech-to-text" IsExpanded="True">
+        <StackPanel Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="STT provider" />
+          <ComboBox SelectedItem="{Binding TranscriptionProvider}" ItemsSource="{Binding TranscriptionProviders}" Width="320" />
+          <TextBlock Text="Cloud model override (OpenAI / Groq / Deepgram)" />
+          <TextBox Text="{Binding TranscriptionModel}" />
+          <TextBlock Text="Local Whisper model" />
+          <TextBox Text="{Binding WhisperModel}" />
+          <TextBlock Text="Transcription language hint" />
+          <ComboBox SelectedItem="{Binding LanguageHint}" ItemsSource="{Binding LanguageHints}" Width="240" />
+          <TextBlock Text="Segment duration (seconds)" />
+          <NumericUpDown Value="{Binding TranscriptionSegmentDuration}" Minimum="1" Maximum="10" Increment="0.5" Width="120" />
+          <TextBlock Text="Segment overlap (seconds)" />
+          <NumericUpDown Value="{Binding TranscriptionOverlapDuration}" Minimum="0" Maximum="5" Increment="0.1" Width="120" />
+        </StackPanel>
+      </Expander>
+
+      <Expander Header="Audio capture">
+        <StackPanel Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="Capture mode" />
+          <ComboBox SelectedItem="{Binding AudioCaptureMode}" ItemsSource="{Binding AudioCaptureModes}" Width="320" />
+          <TextBlock Text="Virtual device name (BlackHole / Voicemeeter)" />
+          <TextBox Text="{Binding BlackholeDeviceName}" />
+        </StackPanel>
+      </Expander>
+
+      <Expander Header="RAG / embeddings">
+        <StackPanel Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="Embedding provider" />
+          <ComboBox SelectedItem="{Binding RagEmbedProvider}" ItemsSource="{Binding RagEmbedProviders}" Width="240" />
+        </StackPanel>
+      </Expander>
+
+      <Expander Header="API keys (stored securely when possible)">
+        <StackPanel Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="OpenAI" />
+          <TextBox Text="{Binding OpenAiApiKey}" PasswordChar="•" />
+          <TextBlock Text="Anthropic" />
+          <TextBox Text="{Binding AnthropicApiKey}" PasswordChar="•" />
+          <TextBlock Text="Gemini" />
+          <TextBox Text="{Binding GeminiApiKey}" PasswordChar="•" />
+          <TextBlock Text="Groq" />
+          <TextBox Text="{Binding GroqApiKey}" PasswordChar="•" />
+          <TextBlock Text="OpenRouter" />
+          <TextBox Text="{Binding OpenrouterApiKey}" PasswordChar="•" />
+          <TextBlock Text="Deepgram" />
+          <TextBox Text="{Binding DeepgramApiKey}" PasswordChar="•" />
+          <TextBlock Text="Notion" />
+          <TextBox Text="{Binding NotionToken}" PasswordChar="•" />
+        </StackPanel>
+      </Expander>
+
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Content="Save Settings" Command="{Binding SaveCommand}" Classes="primary" />
         <Button Content="Clear sessions" Command="{Binding ClearSessionsCommand}" />
