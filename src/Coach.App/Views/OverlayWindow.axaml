@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Coach.App.ViewModels"
+        x:Class="Coach.App.Views.OverlayWindow"
+        x:DataType="vm:OverlayViewModel"
+        Width="360" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False"
+        Topmost="True" SystemDecorations="None"
+        Background="Transparent"
+        IsVisible="{Binding IsVisible}">
+  <Border Background="#CC1C1C1E" CornerRadius="12" BorderBrush="#3A3A3C" BorderThickness="1" Padding="10" Margin="8">
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Live Coaching" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="1" Text="● LIVE" Foreground="#FF453A" IsVisible="{Binding IsLive}" />
+      </Grid>
+      <ListBox ItemsSource="{Binding Suggestions}" MaxHeight="420" />
+      <TextBlock Text="Tips will appear here during calls." Foreground="{StaticResource MutedBrush}"
+                 IsVisible="{Binding !Suggestions.Count}" />
+    </StackPanel>
+  </Border>
+</Window>

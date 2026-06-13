@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.CareerPanel"
+             x:DataType="vm:CareerViewModel">
+  <ScrollViewer Padding="20">
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+      <StackPanel Grid.Column="0" Spacing="8">
+        <TextBlock Text="Career Tools" FontSize="20" FontWeight="Bold" />
+        <TextBox Watermark="CV text" Text="{Binding CvText}" AcceptsReturn="True" Height="160" TextWrapping="Wrap" />
+        <TextBox Watermark="Job description" Text="{Binding JobDescription}" AcceptsReturn="True" Height="160" TextWrapping="Wrap" />
+        <WrapPanel Orientation="Horizontal">
+          <Button Content="Reshape CV" Command="{Binding RunCvCommand}" Margin="0,0,8,8" />
+          <Button Content="Cover Letter" Command="{Binding RunCoverLetterCommand}" Margin="0,0,8,8" />
+          <Button Content="JD Match" Command="{Binding RunJdMatchCommand}" Margin="0,0,8,8" />
+          <Button Content="Keywords" Command="{Binding RunKeywordsCommand}" Margin="0,0,8,8" />
+          <Button Content="LinkedIn" Command="{Binding RunLinkedInCommand}" Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+      <Border Grid.Column="1" Classes="card">
+        <TextBox Text="{Binding ResultText}" AcceptsReturn="True" TextWrapping="Wrap" />
+      </Border>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

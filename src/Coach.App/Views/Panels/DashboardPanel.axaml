@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.DashboardPanel"
+             x:DataType="vm:DashboardViewModel">
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="12">
+      <Border IsVisible="{Binding IsLive}" Background="#FF453A" CornerRadius="6" Padding="8">
+        <TextBlock Text="● Live Session" HorizontalAlignment="Center" FontWeight="SemiBold" />
+      </Border>
+
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource MutedBrush}" />
+        <TextBlock Grid.Column="1" Text="🎤 Transcribing…" IsVisible="{Binding IsTranscribing}" />
+      </Grid>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Audio levels" FontWeight="SemiBold" />
+          <ProgressBar Minimum="0" Maximum="1" Value="{Binding MicLevel}" Height="8" />
+          <ProgressBar Minimum="0" Maximum="1" Value="{Binding SystemLevel}" Height="8" />
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,*" ColumnSpacing="12">
+        <TextBlock Grid.ColumnSpan="2" Text="Live Transcript" FontSize="16" FontWeight="SemiBold" />
+        <Border Grid.Row="1" Grid.Column="0" Classes="card" MinHeight="320">
+          <ListBox ItemsSource="{Binding TranscriptLines}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:TranscriptLineViewModel">
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="{Binding Timestamp}" Foreground="{StaticResource MutedBrush}" />
+                  <Run Text=" " />
+                  <Run Text="{Binding Speaker}" FontWeight="SemiBold" />
+                  <Run Text=": " />
+                  <Run Text="{Binding Text}" />
+                </TextBlock>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <Border Grid.Row="1" Grid.Column="1" Classes="card" MinHeight="320">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Live tips" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding CurrentTip}" TextWrapping="Wrap" />
+            <ListBox ItemsSource="{Binding TipsHistory}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBox Width="280" Watermark="Interview title" Text="{Binding SessionTitle}" />
+        <Button Classes="primary" Content="▶ Start Recording" Command="{Binding StartSessionCommand}" IsEnabled="{Binding CanStart}" />
+        <Button Classes="danger" Content="■ End Call" Command="{Binding EndSessionCommand}" />
+        <ToggleButton Content="Invert Speakers" IsChecked="{Binding SpeakerSwap}" Command="{Binding ToggleSpeakerSwapCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

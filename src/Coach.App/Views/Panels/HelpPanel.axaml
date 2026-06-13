@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.HelpPanel"
+             x:DataType="vm:HelpViewModel">
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="12" MaxWidth="720">
+      <TextBlock Text="Help &amp; Guide" FontSize="20" FontWeight="Bold" />
+      <TextBlock Text="{Binding HelpText}" TextWrapping="Wrap" LineHeight="24" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,3 @@
+
+
+IMPORTANT — LANGUAGE: You MUST write ALL free-text fields in your JSON response in Spanish (Español). This includes all summaries, assessments, suggestions, action titles, descriptions, strengths, improvements, tips, quote_from_call, issue, and better_example. Enum values (priority, type, urgency, tone, meeting_type, etc.) must remain in English exactly as specified in the format above.

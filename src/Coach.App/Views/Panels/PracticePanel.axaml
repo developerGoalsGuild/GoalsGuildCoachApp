@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.PracticePanel"
+             x:DataType="vm:PracticeViewModel">
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="12" MaxWidth="520">
+      <TextBlock Text="Practice Interview" FontSize="20" FontWeight="Bold" />
+      <TextBox Watermark="Company" Text="{Binding Company}" />
+      <TextBox Watermark="Role" Text="{Binding Role}" />
+      <ComboBox SelectedItem="{Binding Language}" Width="200">
+        <ComboBoxItem Content="en" />
+        <ComboBoxItem Content="pt" />
+        <ComboBoxItem Content="es" />
+        <ComboBoxItem Content="fr" />
+      </ComboBox>
+      <Button Content="Start Practice Session" Command="{Binding StartPracticeCommand}" Classes="primary" />
+      <TextBlock Text="{Binding Status}" Foreground="{StaticResource MutedBrush}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

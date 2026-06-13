@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Coach.App.ViewModels"
+        xmlns:panels="using:Coach.App.Views.Panels"
+        x:Class="Coach.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding WindowTitle}"
+        Width="1280" Height="860" MinWidth="1000" MinHeight="720"
+        Icon="/Assets/icon.png">
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:DashboardViewModel">
+      <panels:DashboardPanel />
+    </DataTemplate>
+    <DataTemplate DataType="vm:KnowledgeViewModel">
+      <panels:KnowledgePanel />
+    </DataTemplate>
+    <DataTemplate DataType="vm:HistoryViewModel">
+      <panels:HistoryPanel />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ReviewViewModel">
+      <panels:ReviewPanel />
+    </DataTemplate>
+    <DataTemplate DataType="vm:PracticeViewModel">
+      <panels:PracticePanel />
+    </DataTemplate>
+    <DataTemplate DataType="vm:CareerViewModel">
+      <panels:CareerPanel />
+    </DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel">
+      <panels:SettingsPanel />
+    </DataTemplate>
+    <DataTemplate DataType="vm:HelpViewModel">
+      <panels:HelpPanel />
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid ColumnDefinitions="220,1,*">
+    <Border Grid.Column="0" Background="{StaticResource SidebarBrush}">
+      <DockPanel Margin="0,12">
+        <StackPanel DockPanel.Dock="Bottom" Margin="12,8" Spacing="6">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Ellipse Grid.Column="0" Width="10" Height="10" Fill="{Binding StatusColor}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" Margin="6,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding TimerText}" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel>
+          <TextBlock Text="{Binding WindowTitle}" FontSize="14" FontWeight="Bold"
+                     HorizontalAlignment="Center" Margin="0,4,0,12" />
+          <ListBox x:Name="NavList"
+                   ItemsSource="{Binding NavigationItems}"
+                   SelectedItem="{Binding SelectedNavigationItem}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavItemViewModel">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding Icon}" />
+                  <TextBlock Text="{Binding Label}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Border Grid.Column="1" Background="{StaticResource BorderBrush}" />
+    <ContentControl Grid.Column="2" Content="{Binding ActivePanel}" />
+  </Grid>
+</Window>

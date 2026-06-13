@@ -1,0 +1,33 @@
+# Build
+bin/
+obj/
+out/
+publish/
+*.user
+*.suo
+
+# IDE
+.vs/
+.idea/
+*.swp
+
+# Coverage
+coverage/
+coverage-results/
+coverage-report/
+TestResults/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# App data (local dev)
+.env
+*.db
+*.sqlite
+
+# Native build
+native/**/build/
+
+# Packages
+*.nupkg

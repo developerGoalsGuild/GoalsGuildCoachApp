@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.KnowledgePanel"
+             x:DataType="vm:KnowledgeViewModel">
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="12">
+      <TextBlock Text="Knowledge Base" FontSize="20" FontWeight="Bold" />
+      <TextBlock Text="Documents improve AI coaching suggestions." Foreground="{StaticResource MutedBrush}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBox Width="420" Watermark="File path…" Text="{Binding SelectedPath}" />
+        <Button Content="Ingest" Command="{Binding IngestCommand}" Classes="primary" />
+        <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+      </StackPanel>
+      <ListBox ItemsSource="{Binding Documents}" Height="360">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:KnowledgeDocumentViewModel">
+            <Grid ColumnDefinitions="*,80,120,80" Margin="0,4">
+              <TextBlock Grid.Column="0" Text="{Binding Filename}" />
+              <TextBlock Grid.Column="1" Text="{Binding Type}" />
+              <TextBlock Grid.Column="2" Text="{Binding DocId}" />
+              <Button Grid.Column="3" Content="Delete" Command="{Binding $parent[UserControl].((vm:KnowledgeViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

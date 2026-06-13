@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test with coverage
+        run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --results-directory ./coverage-results
+
+      - name: Install ReportGenerator
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet tool install -g dotnet-reportgenerator-globaltool
+
+      - name: Coverage report
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          reportgenerator -reports:"coverage-results/**/coverage.cobertura.xml" -targetdir:"coverage-report" -reporttypes:"TextSummary"
+          cat coverage-report/Summary.txt
+
+      - name: Enforce 90% line coverage
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          LINE=$(grep "Line coverage:" coverage-report/Summary.txt | awk '{print $3}' | tr -d '%')
+          echo "Line coverage: ${LINE}%"
+          awk -v cov="$LINE" 'BEGIN { if (cov+0 < 90) { print "Coverage below 90%"; exit 1 } }'

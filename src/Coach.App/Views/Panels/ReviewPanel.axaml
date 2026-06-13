@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.ReviewPanel"
+             x:DataType="vm:ReviewViewModel">
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="12">
+      <TextBlock Text="Session Review" FontSize="20" FontWeight="Bold" />
+      <TextBlock Text="{Binding Score, StringFormat=Score: {0}/10}" FontWeight="SemiBold" />
+      <TextBlock Text="Summary" FontWeight="SemiBold" />
+      <TextBox Text="{Binding SummaryText}" AcceptsReturn="True" TextWrapping="Wrap" Height="140" />
+      <TextBlock Text="Feedback" FontWeight="SemiBold" />
+      <TextBox Text="{Binding FeedbackText}" AcceptsReturn="True" TextWrapping="Wrap" Height="140" />
+      <TextBlock Text="Actions" FontWeight="SemiBold" />
+      <ListBox ItemsSource="{Binding Actions}" Height="120" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Export to Notion" Command="{Binding ExportNotionCommand}" IsEnabled="{Binding CanExport}" />
+        <Button Content="Reprocess" Command="{Binding ReprocessCommand}" />
+        <CheckBox Content="Invert speakers on reprocess" IsChecked="{Binding InvertSpeakers}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

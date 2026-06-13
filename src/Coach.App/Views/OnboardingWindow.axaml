@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Coach.App.ViewModels"
+        x:Class="Coach.App.Views.OnboardingWindow"
+        x:DataType="vm:OnboardingViewModel"
+        Title="Welcome to GoalsGuild Coach"
+        Width="520" Height="460" CanResize="False">
+  <Border Padding="32">
+    <StackPanel Spacing="16">
+      <TextBlock Text="🎓" FontSize="48" HorizontalAlignment="Center" IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
+      <TextBlock Text="Welcome" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
+      <TextBlock Text="Your AI interview coach. Set up license, language, and audio to get started."
+                 TextWrapping="Wrap" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                 IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
+
+      <StackPanel Spacing="8" IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=1}">
+        <TextBlock Text="Activate your license" FontSize="18" FontWeight="Bold" />
+        <TextBox Watermark="Email" Text="{Binding LicenseEmail}" />
+        <TextBox Watermark="License key" Text="{Binding LicenseKey}" />
+      </StackPanel>
+
+      <StackPanel Spacing="8" IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=3}">
+        <TextBlock Text="UI language" FontWeight="SemiBold" />
+        <ComboBox SelectedItem="{Binding SelectedLanguage}" Width="220">
+          <ComboBoxItem Content="en" />
+          <ComboBoxItem Content="pt" />
+          <ComboBoxItem Content="es" />
+          <ComboBoxItem Content="fr" />
+        </ComboBox>
+      </StackPanel>
+
+      <StackPanel Spacing="8" IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=4}">
+        <TextBlock Text="You're ready" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" />
+        <TextBlock Text="Start a session from the Dashboard or tray menu." TextWrapping="Wrap" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
+        <Button Grid.Column="0" Content="Skip" Command="{Binding SkipCommand}" HorizontalAlignment="Left" />
+        <Button Grid.Column="1" Content="Back" Command="{Binding BackCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="2" Content="Next" Command="{Binding NextCommand}" Classes="primary" />
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

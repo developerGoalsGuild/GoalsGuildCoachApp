@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.HistoryPanel"
+             x:DataType="vm:HistoryViewModel">
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="12">
+      <TextBlock Text="Session History" FontSize="20" FontWeight="Bold" />
+      <ListBox ItemsSource="{Binding Sessions}" Height="420" SelectedItem="{Binding SelectedSession, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:HistorySessionViewModel">
+            <Grid ColumnDefinitions="*,160,100,60" Margin="0,4">
+              <TextBlock Grid.Column="0" Text="{Binding Name}" />
+              <TextBlock Grid.Column="1" Text="{Binding DateTime}" />
+              <TextBlock Grid.Column="2" Text="{Binding Source}" />
+              <TextBlock Grid.Column="3" Text="{Binding Score}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Open Session" Command="{Binding OpenCommand}" CommandParameter="{Binding SelectedSession}" />
+        <Button Content="Delete" Command="{Binding DeleteCommand}" CommandParameter="{Binding SelectedSession}" />
+        <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

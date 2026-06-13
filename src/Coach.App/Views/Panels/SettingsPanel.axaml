@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coach.App.ViewModels"
+             x:Class="Coach.App.Views.Panels.SettingsPanel"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="12" MaxWidth="560">
+      <TextBlock Text="Settings" FontSize="20" FontWeight="Bold" />
+      <StackPanel Spacing="6">
+        <TextBlock Text="UI language" />
+        <ComboBox SelectedItem="{Binding UiLanguage}" ItemsSource="{Binding LanguageOptions}" Width="220" />
+      </StackPanel>
+      <StackPanel Spacing="6">
+        <TextBlock Text="License email" />
+        <TextBox Text="{Binding LicenseEmail}" />
+        <TextBlock Text="License key" />
+        <TextBox Text="{Binding LicenseKey}" />
+      </StackPanel>
+      <CheckBox Content="Invert speakers by default" IsChecked="{Binding SpeakerSwap}" />
+      <CheckBox Content="Call monitoring enabled" IsChecked="{Binding CallMonitoring}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Save Settings" Command="{Binding SaveCommand}" Classes="primary" />
+        <Button Content="Clear sessions" Command="{Binding ClearSessionsCommand}" />
+        <Button Content="Clear knowledge base" Command="{Binding ClearKnowledgeCommand}" />
+      </StackPanel>
+      <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

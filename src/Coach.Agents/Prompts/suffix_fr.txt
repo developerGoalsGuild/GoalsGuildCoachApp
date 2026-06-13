@@ -1,0 +1,3 @@
+
+
+IMPORTANT — LANGUE: Vous DEVEZ rédiger TOUS les champs de texte libre dans votre réponse JSON en français. Cela inclut tous les résumés, évaluations, suggestions, titres d'actions, descriptions, points forts, points d'amélioration, conseils, quote_from_call, issue et better_example. Les valeurs d'énumération (priority, type, urgency, tone, meeting_type, etc.) doivent rester en anglais exactement comme spécifié dans le format ci-dessus.
