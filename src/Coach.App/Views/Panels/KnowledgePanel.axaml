@@ -3,27 +3,55 @@
              xmlns:vm="using:Coach.App.ViewModels"
              x:Class="Coach.App.Views.Panels.KnowledgePanel"
              x:DataType="vm:KnowledgeViewModel">
-  <ScrollViewer Padding="20">
-    <StackPanel Spacing="12">
-      <TextBlock Text="Knowledge Base" FontSize="20" FontWeight="Bold" />
-      <TextBlock Text="Documents improve AI coaching suggestions." Foreground="{StaticResource MutedBrush}" />
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <TextBox Width="420" Watermark="File path…" Text="{Binding SelectedPath}" />
-        <Button Content="Ingest" Command="{Binding IngestCommand}" Classes="primary" />
-        <Button Content="Refresh" Command="{Binding RefreshCommand}" />
-      </StackPanel>
-      <ListBox ItemsSource="{Binding Documents}" Height="360">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:KnowledgeDocumentViewModel">
-            <Grid ColumnDefinitions="*,80,120,80" Margin="0,4">
-              <TextBlock Grid.Column="0" Text="{Binding Filename}" />
-              <TextBlock Grid.Column="1" Text="{Binding Type}" />
-              <TextBlock Grid.Column="2" Text="{Binding DocId}" />
-              <Button Grid.Column="3" Content="Delete" Command="{Binding $parent[UserControl].((vm:KnowledgeViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}" />
+  <ScrollViewer Classes="panel-scroll">
+    <StackPanel Spacing="16" MaxWidth="900">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding PanelTitle}" Classes="panel-title" />
+          <TextBlock Text="{Binding Subtitle}" Classes="panel-subtitle" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="nav-help" Content="{Binding HelpButtonLabel}"
+                Command="{Binding ShowPanelHelpCommand}" VerticalAlignment="Top" />
+      </Grid>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox MinWidth="280" PlaceholderText="{Binding PathWatermark}" Text="{Binding SelectedPath}" />
+            <Button Content="{Binding BrowseLabel}" Command="{Binding BrowseCommand}" Classes="ghost" />
+            <Button Content="{Binding IngestLabel}" Command="{Binding IngestCommand}" Classes="primary" />
+            <Button Content="{Binding RefreshLabel}" Command="{Binding RefreshCommand}" Classes="ghost" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card-elevated" Padding="0">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" Padding="16,10"
+                  BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,70,70,90">
+              <TextBlock Text="Document" Classes="metric-label" />
+              <TextBlock Grid.Column="1" Text="Type" Classes="metric-label" />
+              <TextBlock Grid.Column="2" Text="Chunks" Classes="metric-label" />
+              <TextBlock Grid.Column="3" Text="" />
             </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+          </Border>
+          <ListBox ItemsSource="{Binding Documents}" MinHeight="360" MaxHeight="480">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:KnowledgeDocumentViewModel">
+                <Grid ColumnDefinitions="*,70,70,90" Margin="12,6">
+                  <TextBlock Grid.Column="0" Text="{Binding Filename}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding Type}" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                  <TextBlock Grid.Column="2" Text="{Binding Chunks, StringFormat={}{0}}" FontSize="12" />
+                  <Button Grid.Column="3" Content="{Binding $parent[UserControl].((vm:KnowledgeViewModel)DataContext).DeleteLabel}"
+                          Command="{Binding $parent[UserControl].((vm:KnowledgeViewModel)DataContext).DeleteCommand}"
+                          CommandParameter="{Binding}" Classes="ghost" Padding="8,4" FontSize="11" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

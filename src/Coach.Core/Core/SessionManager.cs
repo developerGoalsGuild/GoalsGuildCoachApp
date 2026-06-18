@@ -33,8 +33,11 @@ public sealed class SessionManager
         string? title = null,
         CancellationToken cancellationToken = default)
     {
-        if (HasActiveSession)
+        if (_currentSession?.State == SessionState.Active)
             return null;
+
+        if (_currentSession is not null)
+            _currentSession = null;
 
         if (source == CallSource.Manual && string.IsNullOrWhiteSpace(title))
             return null;

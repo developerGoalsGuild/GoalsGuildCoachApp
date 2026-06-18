@@ -101,8 +101,19 @@ public class AudioCaptureFactoryExtendedTests
             AggregateDeviceName = "Multi-Output Device"
         }, tryNative: () => null);
 
-        selection.Source.Should().Be(CaptureSource.Virtual);
-        selection.Capture.Should().BeOfType<MicOnlyCapture>();
+        var aggregateFound = AudioDeviceHelper.FindInputDeviceIndex("Multi-Output Device") is not null;
+        var blackholeFound = AudioDeviceHelper.FindInputDeviceIndex("BlackHole 2ch") is not null;
+
+        if (aggregateFound || blackholeFound)
+        {
+            selection.Source.Should().Be(CaptureSource.Virtual);
+            if (OperatingSystem.IsMacOS())
+                selection.Capture.Should().BeOfType<MacCompositeCapture>();
+        }
+        else
+        {
+            selection.IsDemo.Should().BeTrue();
+        }
     }
 
     [Fact]
@@ -195,5 +206,55 @@ public class MockAudioCaptureExtendedTests
         capture.IsRunning.Should().BeTrue();
         await capture.StopAsync();
         capture.IsRunning.Should().BeFalse();
+    }
+}
+
+public class WavSampleReaderTests
+{
+    [Fact]
+    public void ReadMono_LoadsInterviewSample()
+    {
+        var wav = Path.Combine(AppContext.BaseDirectory, "TestData", "interview-sample.wav");
+        File.Exists(wav).Should().BeTrue();
+        var samples = WavSampleReader.ReadMono(wav, 16000);
+        samples.Length.Should().BeGreaterThan(16000);
+    }
+
+    [Fact]
+    public void DevTestAudio_ResolvesBundledSampleInDevLayout()
+    {
+        DevTestAudio.ResolvePath().Should().NotBeNullOrWhiteSpace();
+    }
+}
+
+public class WavFileCaptureTests
+{
+    [Fact]
+    public async Task StartAsync_ReplaysSampleFrames()
+    {
+        var wav = DevTestAudio.ResolvePath();
+        wav.Should().NotBeNullOrWhiteSpace();
+
+        var capture = new WavFileCapture(wav!, 16000);
+        var channel = Channel.CreateBounded<AudioFrame>(500);
+        (await capture.StartAsync(channel.Writer)).Should().BeTrue();
+
+        var frames = 0;
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            await foreach (var _ in channel.Reader.ReadAllAsync(cts.Token))
+            {
+                frames++;
+                if (frames >= 5)
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        frames.Should().BeGreaterOrEqualTo(5);
+        await capture.StopAsync();
     }
 }

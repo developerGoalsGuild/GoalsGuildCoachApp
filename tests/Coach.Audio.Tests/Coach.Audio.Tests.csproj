@@ -30,4 +30,8 @@
     <ProjectReference Include="..\..\src\Coach.Core\Coach.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="TestData\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -15,6 +15,8 @@ public static class LicenseGuard
 
     internal static void SetAudioGateForTests(string gate) => RuntimeState["audio_gate"] = gate;
 
+    public static event Action? RuntimeStateChanged;
+
     public static void SetRuntimeLicenseState(string sessionToken, string promptBundle)
     {
         RuntimeState["session_token"] = sessionToken;
@@ -23,9 +25,14 @@ public static class LicenseGuard
         {
             RuntimeState["audio_gate"] = ComputeAudioGate(sessionToken);
         }
+        RuntimeStateChanged?.Invoke();
     }
 
-    public static void ClearRuntimeLicenseState() => RuntimeState.Clear();
+    public static void ClearRuntimeLicenseState()
+    {
+        RuntimeState.Clear();
+        RuntimeStateChanged?.Invoke();
+    }
 
     public static IReadOnlyDictionary<string, string> GetRuntimeLicenseState() =>
         new Dictionary<string, string>(RuntimeState);

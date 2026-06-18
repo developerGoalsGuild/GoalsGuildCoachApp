@@ -76,6 +76,48 @@ public class AgentOrchestratorTests
     }
 
     [Fact]
+    public async Task SessionEnded_WritesOutputFilesWhenOutputDirSet()
+    {
+        var bus = new EventBus();
+        var settings = new Settings { SuggestionInterval = 0 };
+        var fake = new FakeLlmClient
+        {
+            JsonHandler = (_, _, _, _) => JsonDocument.Parse("""
+                {
+                  "executive_summary":"Good meeting",
+                  "actions":[{"title":"Follow up","priority":"high","description":"Send email","type":"followup"}],
+                  "overall_score":"8",
+                  "strengths":["Clear answers"]
+                }
+                """)
+        };
+
+        var orchestrator = CreateOrchestrator(bus, settings, fake);
+        orchestrator.Start();
+
+        var temp = TestEnvironment.CreateTempDirectory();
+        var session = new MeetingSession();
+        session.Start(CallSource.Manual, temp, "Output test");
+        session.AddSegment(new TranscriptSegment
+        {
+            Text = "Tell me about leadership.",
+            StartTs = 0,
+            EndTs = 10,
+            Speaker = "other"
+        });
+
+        await bus.PublishAsync(EventTopics.SessionEnded, new Dictionary<string, object?>
+        {
+            ["session"] = session,
+            ["language"] = "en"
+        });
+
+        File.Exists(Path.Combine(session.OutputDir!, "manifest.json")).Should().BeTrue();
+        File.Exists(Path.Combine(session.OutputDir!, "summary.md")).Should().BeTrue();
+        File.Exists(Path.Combine(session.OutputDir!, "transcript.txt")).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task TranscriptUpdated_PublishesSuggestionsViaFallback()
     {
         var bus = new EventBus();

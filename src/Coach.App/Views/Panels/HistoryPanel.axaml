@@ -3,25 +3,63 @@
              xmlns:vm="using:Coach.App.ViewModels"
              x:Class="Coach.App.Views.Panels.HistoryPanel"
              x:DataType="vm:HistoryViewModel">
-  <ScrollViewer Padding="20">
-    <StackPanel Spacing="12">
-      <TextBlock Text="Session History" FontSize="20" FontWeight="Bold" />
-      <ListBox ItemsSource="{Binding Sessions}" Height="420" SelectedItem="{Binding SelectedSession, Mode=TwoWay}">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:HistorySessionViewModel">
-            <Grid ColumnDefinitions="*,160,100,60" Margin="0,4">
-              <TextBlock Grid.Column="0" Text="{Binding Name}" />
-              <TextBlock Grid.Column="1" Text="{Binding DateTime}" />
-              <TextBlock Grid.Column="2" Text="{Binding Source}" />
-              <TextBlock Grid.Column="3" Text="{Binding Score}" />
+  <ScrollViewer Classes="panel-scroll">
+    <StackPanel Spacing="16" MaxWidth="900">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding PanelTitle}" Classes="panel-title" />
+          <TextBlock Text="{Binding MetricsText}" Classes="panel-subtitle" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="nav-help" Content="{Binding HelpButtonLabel}"
+                Command="{Binding ShowPanelHelpCommand}" VerticalAlignment="Top" />
+      </Grid>
+
+      <Border Classes="card">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="{Binding FilterLabel}" VerticalAlignment="Center" FontSize="13" />
+          <ComboBox MinWidth="220" ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding SelectedFilterOption}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryFilterOptionViewModel">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card-elevated" Padding="0">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" Padding="16,10"
+                  BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,140,100,60">
+              <TextBlock Text="Session" Classes="metric-label" />
+              <TextBlock Grid.Column="1" Text="Date" Classes="metric-label" />
+              <TextBlock Grid.Column="2" Text="Source" Classes="metric-label" />
+              <TextBlock Grid.Column="3" Text="Score" Classes="metric-label" />
             </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+          </Border>
+          <ListBox ItemsSource="{Binding Sessions}" MinHeight="400" MaxHeight="500"
+                   SelectedItem="{Binding SelectedSession, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistorySessionViewModel">
+                <Grid ColumnDefinitions="*,140,100,60" Margin="12,8">
+                  <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding DateTime}" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                  <TextBlock Grid.Column="2" Text="{Binding Source}" FontSize="12" />
+                  <TextBlock Grid.Column="3" Text="{Binding Score}" FontWeight="SemiBold" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="Open Session" Command="{Binding OpenCommand}" CommandParameter="{Binding SelectedSession}" />
-        <Button Content="Delete" Command="{Binding DeleteCommand}" CommandParameter="{Binding SelectedSession}" />
-        <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+        <Button Content="{Binding OpenLabel}" Command="{Binding OpenCommand}"
+                CommandParameter="{Binding SelectedSession}" Classes="primary" />
+        <Button Content="{Binding DeleteLabel}" Command="{Binding DeleteCommand}"
+                CommandParameter="{Binding SelectedSession}" Classes="ghost" />
+        <Button Content="{Binding RefreshLabel}" Command="{Binding RefreshCommand}" Classes="ghost" />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

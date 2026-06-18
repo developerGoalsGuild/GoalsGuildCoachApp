@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Coach.Mcp.Host</AssemblyName>
+    <RootNamespace>Coach.Mcp.Host</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Coach.Mcp\Coach.Mcp.csproj" />
+    <ProjectReference Include="..\Coach.Core\Coach.Core.csproj" />
+  </ItemGroup>
+
+</Project>

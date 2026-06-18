@@ -38,7 +38,7 @@ public sealed class Settings
     public string WhisperModel { get; set; } = "large-v3-turbo-q4";
     public double TranscriptionSegmentDuration { get; set; } = 3.0;
     public double TranscriptionOverlapDuration { get; set; } = 0.5;
-    public string LanguageHint { get; set; } = "pt";
+    public string LanguageHint { get; set; } = "auto";
     public string UiLanguage { get; set; } = "en";
 
     public int RagChunkSize { get; set; } = 512;

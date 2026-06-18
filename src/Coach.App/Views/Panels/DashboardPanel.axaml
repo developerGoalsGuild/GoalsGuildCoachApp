@@ -1,59 +1,153 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Coach.App.ViewModels"
+             xmlns:conv="using:Coach.App.Converters"
              x:Class="Coach.App.Views.Panels.DashboardPanel"
              x:DataType="vm:DashboardViewModel">
-  <ScrollViewer Padding="20">
-    <StackPanel Spacing="12">
-      <Border IsVisible="{Binding IsLive}" Background="#FF453A" CornerRadius="6" Padding="8">
-        <TextBlock Text="● Live Session" HorizontalAlignment="Center" FontWeight="SemiBold" />
-      </Border>
-
+  <ScrollViewer Classes="panel-scroll">
+    <StackPanel Spacing="16" MaxWidth="1100">
+      <!-- Header -->
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource MutedBrush}" />
-        <TextBlock Grid.Column="1" Text="🎤 Transcribing…" IsVisible="{Binding IsTranscribing}" />
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding PanelTitle}" Classes="panel-title" />
+          <TextBlock Text="{Binding StatusText}" Classes="panel-subtitle" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="nav-help" Content="{Binding HelpButtonLabel}"
+                Command="{Binding ShowPanelHelpCommand}" VerticalAlignment="Top" />
       </Grid>
 
-      <Border Classes="card">
-        <StackPanel Spacing="8">
-          <TextBlock Text="Audio levels" FontWeight="SemiBold" />
-          <ProgressBar Minimum="0" Maximum="1" Value="{Binding MicLevel}" Height="8" />
-          <ProgressBar Minimum="0" Maximum="1" Value="{Binding SystemLevel}" Height="8" />
+      <!-- Live banner -->
+      <Border Classes="live-banner" IsVisible="{Binding IsLive}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding LiveBannerText}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding TranscribingText}" IsVisible="{Binding IsTranscribing}"
+                     FontSize="12" Opacity="0.9" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- Session controls -->
+      <Border Classes="session-bar">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="12">
+          <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding EngagementSummary}"
+                     Classes="section-title" />
+          <TextBox Grid.Row="1" Grid.Column="0" Margin="0,0,12,0"
+                   PlaceholderText="{Binding SessionTitleWatermark}" Text="{Binding SessionTitle}" />
+          <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="{Binding StartRecordingLabel}"
+                    Command="{Binding StartSessionCommand}" MinWidth="120" />
+            <Button Classes="danger" Content="{Binding EndCallLabel}"
+                    Command="{Binding EndSessionCommand}" IsEnabled="{Binding CanEnd}" MinWidth="100" />
+            <ToggleButton Content="{Binding InvertSpeakersLabel}" IsChecked="{Binding SpeakerSwap}"
+                          Command="{Binding ToggleSpeakerSwapCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Audio meters (live only) -->
+      <Border Classes="card" IsVisible="{Binding IsLive}">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding AudioLevelsLabel}" Classes="section-title" />
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="48,*" ColumnSpacing="10">
+              <TextBlock Text="Mic" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+              <ProgressBar Grid.Column="1" Classes="mic" Minimum="0" Maximum="1" Value="{Binding MicLevel}" Height="8" />
+            </Grid>
+            <Grid ColumnDefinitions="48,*" ColumnSpacing="10">
+              <TextBlock Text="Sys" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+              <ProgressBar Grid.Column="1" Classes="system" Minimum="0" Maximum="1" Value="{Binding SystemLevel}" Height="8" />
+            </Grid>
+          </StackPanel>
         </StackPanel>
       </Border>
 
-      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,*" ColumnSpacing="12">
-        <TextBlock Grid.ColumnSpan="2" Text="Live Transcript" FontSize="16" FontWeight="SemiBold" />
-        <Border Grid.Row="1" Grid.Column="0" Classes="card" MinHeight="320">
-          <ListBox ItemsSource="{Binding TranscriptLines}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:TranscriptLineViewModel">
-                <TextBlock TextWrapping="Wrap">
-                  <Run Text="{Binding Timestamp}" Foreground="{StaticResource MutedBrush}" />
-                  <Run Text=" " />
-                  <Run Text="{Binding Speaker}" FontWeight="SemiBold" />
-                  <Run Text=": " />
-                  <Run Text="{Binding Text}" />
-                </TextBlock>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
+      <!-- Engagement metrics -->
+      <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+        <Border Classes="card-elevated">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding StreakLabel}" Classes="metric-label" />
+            <TextBlock Text="{Binding StreakDays}" Classes="metric-value" />
+            <TextBlock Text="{Binding StreakSubLabel}" Classes="metric-sub" />
+          </StackPanel>
         </Border>
-        <Border Grid.Row="1" Grid.Column="1" Classes="card" MinHeight="320">
-          <StackPanel Spacing="8">
-            <TextBlock Text="Live tips" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding CurrentTip}" TextWrapping="Wrap" />
-            <ListBox ItemsSource="{Binding TipsHistory}" />
+        <Border Grid.Column="1" Classes="card-elevated">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding ThisWeekLabel}" Classes="metric-label" />
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <TextBlock Text="{Binding SessionsThisWeek}" Classes="metric-value" />
+              <TextBlock Text="/" Classes="metric-value" Foreground="{StaticResource MutedBrush}" />
+              <TextBlock Text="{Binding WeeklyGoal}" Classes="metric-value" Foreground="{StaticResource MutedBrush}" />
+            </StackPanel>
+            <TextBlock Text="{Binding SessionsSubLabel}" Classes="metric-sub" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card-elevated">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding OpenActionsLabel}" Classes="metric-label" />
+            <TextBlock Text="{Binding OpenActions}" Classes="metric-value" />
+            <TextBlock Text="{Binding OpenActionsSubLabel}" Classes="metric-sub" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="3" Classes="card-elevated">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding CoachingFocusLabel}" Classes="metric-label" />
+            <TextBlock Text="{Binding PrimaryFocus}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SecondaryFocus}" Classes="metric-sub" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
       </Grid>
 
-      <StackPanel Orientation="Horizontal" Spacing="10">
-        <TextBox Width="280" Watermark="Interview title" Text="{Binding SessionTitle}" />
-        <Button Classes="primary" Content="▶ Start Recording" Command="{Binding StartSessionCommand}" />
-        <Button Classes="danger" Content="■ End Call" Command="{Binding EndSessionCommand}" IsEnabled="{Binding CanEnd}" />
-        <ToggleButton Content="Invert Speakers" IsChecked="{Binding SpeakerSwap}" Command="{Binding ToggleSpeakerSwapCommand}" />
-      </StackPanel>
+      <Button Content="{Binding ExportWeeklyDigestLabel}" Command="{Binding ExportWeeklyDigestCommand}"
+              Classes="ghost" HorizontalAlignment="Left" />
+
+      <!-- Live workspace: transcript + tips -->
+      <Grid ColumnDefinitions="3*,2*" ColumnSpacing="14" MinHeight="360">
+        <!-- Transcript -->
+        <Border Classes="card">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding TranscriptHeader}" FontSize="15"
+                       FontWeight="SemiBold" Margin="0,0,0,10" />
+            <ListBox ItemsSource="{Binding TranscriptLines}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TranscriptLineViewModel">
+                  <TextBlock TextWrapping="Wrap" Margin="0,3" LineHeight="20" FontSize="13">
+                    <Run Text="{Binding Timestamp}" Foreground="{StaticResource MutedBrush}" FontSize="11" />
+                    <Run Text="  " />
+                    <Run Text="{Binding Speaker}" FontWeight="SemiBold"
+                         Foreground="{Binding SpeakerColor, Converter={x:Static conv:HexToBrushConverter.Instance}}" />
+                    <Run Text=": " />
+                    <Run Text="{Binding Text}" />
+                  </TextBlock>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+
+        <!-- Tips -->
+        <Border Grid.Column="1" Classes="card">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding LiveTipsHeader}" FontSize="15"
+                       FontWeight="SemiBold" Margin="0,0,0,10" />
+            <ScrollViewer>
+              <StackPanel Spacing="8">
+                <Border Classes="tip-card highlight" IsVisible="{Binding CurrentTip, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding CurrentTip}" TextWrapping="Wrap" FontSize="13" LineHeight="20" />
+                </Border>
+                <ItemsControl ItemsSource="{Binding TipsHistory}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Classes="tip-card">
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12"
+                                   Foreground="{StaticResource TextSecondaryBrush}" LineHeight="18" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

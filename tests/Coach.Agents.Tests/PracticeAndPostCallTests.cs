@@ -174,6 +174,50 @@ public class PracticeAgentsTests
     }
 
     [Fact]
+    public async Task InterviewAgent_GenerateSessionReport_ReturnsSummary()
+    {
+        var fake = new FakeLlmClient
+        {
+            JsonHandler = (_, _, _, _) => JsonDocument.Parse("""
+                {
+                  "executive_summary":"Solid practice session",
+                  "overall_score":8,
+                  "strengths":["Clear structure"],
+                  "improvements":["Add metrics"]
+                }
+                """)
+        };
+        var agent = new InterviewAgent(new Settings(), fake);
+        var session = new PracticeSession(
+            new Dictionary<string, object?> { ["company"] = "Acme", ["role"] = "Engineer", ["language"] = "en" },
+            new Dictionary<string, object?>(),
+            []);
+        session.AddQaPair(new QaPair(1, "behavioral", "Q1", "A1", 8, new Dictionary<string, bool>(), [], [], false, 20));
+
+        var (summary, feedback, actions) = await agent.GenerateSessionReportAsync(session);
+        summary["executive_summary"].Should().Be("Solid practice session");
+        feedback["overall_score"].Should().Be(8);
+        actions.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void PracticeFlowController_SkipQuestion_AdvancesPlan()
+    {
+        var controller = new PracticeFlowController();
+        var session = new PracticeSession(
+            new Dictionary<string, object?>(),
+            new Dictionary<string, object?>(),
+            [
+                new Dictionary<string, object?> { ["id"] = 1, ["question"] = "Q1", ["type"] = "behavioral" },
+                new Dictionary<string, object?> { ["id"] = 2, ["question"] = "Q2", ["type"] = "technical" }
+            ]);
+        controller.Start(2);
+        var skipped = controller.SkipQuestion(session);
+        skipped.Should().NotBeNull();
+        skipped!["id"].Should().Be(2);
+    }
+
+    [Fact]
     public async Task DuckDuckGoResearchService_ReturnsEmpty_WhenNoSnippets()
     {
         var handler = new StubHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)

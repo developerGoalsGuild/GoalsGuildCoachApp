@@ -54,6 +54,8 @@ public sealed class AudioBuffer
         TryEmitSegment();
     }
 
+    public void Complete() => _segmentQueue.Writer.TryComplete();
+
     public async ValueTask<BufferedSegment> GetSegmentAsync(CancellationToken cancellationToken = default) =>
         await _segmentQueue.Reader.ReadAsync(cancellationToken);
 

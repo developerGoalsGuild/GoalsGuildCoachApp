@@ -12,6 +12,7 @@ namespace Coach.App;
 public partial class App : Application
 {
     public static ApplicationCoordinator? Coordinator { get; private set; }
+    private NativeTrayHost? _trayHost;
 
     public override void Initialize()
     {
@@ -25,17 +26,27 @@ public partial class App : Application
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
             return;
 
+        var splash = new SplashWindow();
+        splash.Show();
+        _ = StartupAsync(desktop, splash);
+    }
+
+    private async Task StartupAsync(IClassicDesktopStyleApplicationLifetime desktop, SplashWindow splash)
+    {
         try
         {
             var settings = SettingsProvider.GetSettings();
             Strings.SetLanguage(settings.UiLanguage);
+            splash.LoadingText.Text = Strings.T("splash_loading");
 
-            var components = AppHost.BuildComponents(settings);
+            var components = await Task.Run(() => AppHost.BuildComponents(settings)).ConfigureAwait(true);
             Coordinator = new ApplicationCoordinator(components);
 
             var mainWindow = new MainWindow
             {
-                DataContext = Coordinator.MainViewModel
+                DataContext = Coordinator.MainViewModel,
+                Icon = AppAssets.AppIcon,
+                ShowInTaskbar = true
             };
 
             var overlay = new OverlayWindow
@@ -57,14 +68,24 @@ public partial class App : Application
             Coordinator.MainViewModel.QuitRequested += () => desktop.Shutdown();
 
             desktop.MainWindow = mainWindow;
+            Coordinator.AttachMainVisual(mainWindow);
+
+            _trayHost = new NativeTrayHost(Coordinator.Tray);
+            _trayHost.Attach();
+            NativeApplicationMenu.Install(Coordinator, desktop);
+
+            splash.Close();
+
             mainWindow.Show();
+            mainWindow.Activate();
 
             if (Coordinator.ShouldShowOnboarding())
             {
                 var activation = Coordinator.DeepLink.ConsumePendingActivation();
                 var onboarding = new OnboardingWindow
                 {
-                    DataContext = Coordinator.OnboardingViewModel
+                    DataContext = Coordinator.OnboardingViewModel,
+                    Icon = AppAssets.AppIcon
                 };
                 if (activation.Count > 0)
                     Coordinator.OnboardingViewModel.ApplyActivation(activation);
@@ -72,12 +93,12 @@ public partial class App : Application
                 onboarding.Show();
             }
 
-            // Finish license/background wiring after the main window is on screen (avoids macOS render-timer failures).
-            _ = InitializeCoordinatorSafeAsync(Coordinator);
+            await InitializeCoordinatorSafeAsync(Coordinator).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            CrashLogger.Log(ex, "OnFrameworkInitializationCompleted");
+            splash.Close();
+            CrashLogger.Log(ex, "StartupAsync");
             ShowFatalError(desktop, ex);
         }
     }
@@ -105,6 +126,7 @@ public partial class App : Application
                 Title = "GoalsGuild Coach — startup error",
                 Width = 520,
                 Height = 260,
+                Icon = AppAssets.AppIcon,
                 Content = new ScrollViewer
                 {
                     Content = new TextBlock

@@ -15,7 +15,11 @@ publish/
 coverage/
 coverage-results/
 coverage-report/
+coverage-report-libs/
 TestResults/
+
+# Packaged / prebuilt binaries
+dist/
 
 # OS
 .DS_Store
@@ -28,6 +32,9 @@ Thumbs.db
 
 # Native build
 native/**/build/
+
+# Large local test audio (use TestData/ samples instead)
+tests/entrevista_*.wav
 
 # Packages
 *.nupkg

@@ -2,21 +2,163 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Coach.App.ViewModels"
              x:Class="Coach.App.Views.Panels.ReviewPanel"
+             x:Name="ReviewRoot"
              x:DataType="vm:ReviewViewModel">
-  <ScrollViewer Padding="20">
-    <StackPanel Spacing="12">
-      <TextBlock Text="Session Review" FontSize="20" FontWeight="Bold" />
-      <TextBlock Text="{Binding Score, StringFormat=Score: {0}/10}" FontWeight="SemiBold" />
-      <TextBlock Text="Summary" FontWeight="SemiBold" />
-      <TextBox Text="{Binding SummaryText}" AcceptsReturn="True" TextWrapping="Wrap" Height="140" />
-      <TextBlock Text="Feedback" FontWeight="SemiBold" />
-      <TextBox Text="{Binding FeedbackText}" AcceptsReturn="True" TextWrapping="Wrap" Height="140" />
-      <TextBlock Text="Actions" FontWeight="SemiBold" />
-      <ListBox ItemsSource="{Binding Actions}" Height="120" />
+  <ScrollViewer Classes="panel-scroll">
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{Binding PanelTitle}" Classes="panel-title" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="{Binding Score, StringFormat=Score: {0}/10}" FontWeight="SemiBold" FontSize="14" />
+            <ProgressBar Classes="score-bar" Width="160" Minimum="0" Maximum="10" Value="{Binding ScoreValue}"
+                         Foreground="{Binding ScoreValue, Converter={StaticResource ScoreToBrush}}" />
+          </StackPanel>
+        </StackPanel>
+        <Button Grid.Column="1" Classes="nav-help" Content="{Binding HelpButtonLabel}"
+                Command="{Binding ShowPanelHelpCommand}" VerticalAlignment="Top" />
+      </Grid>
+
+      <Border Classes="card" IsVisible="{Binding IsProcessing}">
+        <TextBlock Text="{Binding ProcessingBanner}" Foreground="{StaticResource WarningBrush}"
+                   FontWeight="SemiBold" TextWrapping="Wrap" />
+      </Border>
+
+      <Border Classes="card-elevated" Padding="8">
+        <TabControl SelectedIndex="{Binding SelectedTab}">
+          <TabItem Header="{Binding TabSummary}">
+            <TextBox Text="{Binding SummaryText}" AcceptsReturn="True" TextWrapping="Wrap"
+                     MinHeight="220" IsReadOnly="True" BorderThickness="0" Background="Transparent" />
+          </TabItem>
+          <TabItem Header="{Binding TabActions}">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxHeight="360">
+              <StackPanel MinWidth="1180">
+                <Border Background="{StaticResource SurfaceBrush}" Padding="8,6"
+                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+                  <Grid ColumnDefinitions="72,112,140,180,140,140,140,88,96" ColumnSpacing="8">
+                    <TextBlock Text="{Binding ActionsColPriority}" Classes="metric-label" />
+                    <TextBlock Grid.Column="1" Text="{Binding ActionsColStatus}" Classes="metric-label" />
+                    <TextBlock Grid.Column="2" Text="{Binding ActionsColTitle}" Classes="metric-label" />
+                    <TextBlock Grid.Column="3" Text="{Binding ActionsColDescription}" Classes="metric-label" />
+                    <TextBlock Grid.Column="4" Text="{Binding ActionsColReference}" Classes="metric-label" />
+                    <TextBlock Grid.Column="5" Text="{Binding ActionsColCandidateSaid}" Classes="metric-label" />
+                    <TextBlock Grid.Column="6" Text="{Binding ActionsColWhyBetter}" Classes="metric-label" />
+                    <TextBlock Grid.Column="7" Text="{Binding ActionsColOwner}" Classes="metric-label" />
+                    <TextBlock Grid.Column="8" Text="{Binding ActionsColDueDate}" Classes="metric-label" />
+                  </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding ActionItems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReviewActionViewModel">
+                      <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                              Padding="8,6">
+                        <Grid ColumnDefinitions="72,112,140,180,140,140,140,88,96" ColumnSpacing="8">
+                          <Border Grid.Column="0" Background="{Binding PriorityColor, Converter={StaticResource HexToBrush}}"
+                                  CornerRadius="4" Padding="4,2" VerticalAlignment="Top">
+                            <TextBlock Text="{Binding PriorityDisplay}" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="#1e1e2e" HorizontalAlignment="Center" />
+                          </Border>
+                          <ComboBox Grid.Column="1" VerticalAlignment="Top"
+                                    ItemsSource="{Binding DataContext.ActionStatusOptions, ElementName=ReviewRoot}"
+                                    SelectedIndex="{Binding StatusIndex}">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate x:DataType="vm:LabeledValueViewModel">
+                                <TextBlock Text="{Binding Label}" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                          <TextBlock Grid.Column="2" Text="{Binding Title}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontWeight="SemiBold" />
+                          <TextBlock Grid.Column="3" Text="{Binding Description}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="12"
+                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                          <TextBlock Grid.Column="4" Text="{Binding Reference}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="12" />
+                          <TextBlock Grid.Column="5" Text="{Binding CandidateSaid}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="12" />
+                          <TextBlock Grid.Column="6" Text="{Binding WhyBetter}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="12"
+                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                          <TextBlock Grid.Column="7" Text="{Binding Owner}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="12" />
+                          <TextBlock Grid.Column="8" Text="{Binding DueDate}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="12"
+                                     Foreground="{StaticResource MutedBrush}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="{Binding TabQuestions}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="360">
+              <StackPanel>
+                <Border Background="{StaticResource SurfaceBrush}" Padding="8,6"
+                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <TextBlock Text="{Binding QuestionsColQuestion}" Classes="metric-label" />
+                    <TextBlock Grid.Column="1" Text="{Binding QuestionsColYourAnswer}" Classes="metric-label" />
+                    <TextBlock Grid.Column="2" Text="{Binding QuestionsColBetterAnswer}" Classes="metric-label" />
+                  </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Questions}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReviewQuestionViewModel">
+                      <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                              Padding="8,8">
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Text="{Binding Question}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontWeight="SemiBold" />
+                          <TextBlock Grid.Column="1" Text="{Binding Answer}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="13" />
+                          <TextBlock Grid.Column="2" Text="{Binding BetterAnswer}" TextWrapping="Wrap"
+                                     VerticalAlignment="Top" FontSize="12"
+                                     Foreground="{StaticResource MutedBrush}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="{Binding TabFeedback}">
+            <TextBox Text="{Binding FeedbackText}" AcceptsReturn="True" TextWrapping="Wrap"
+                     MinHeight="220" IsReadOnly="True" BorderThickness="0" Background="Transparent" />
+          </TabItem>
+        </TabControl>
+      </Border>
+
+      <Border Classes="card" IsEnabled="{Binding CanSaveReflection}">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding ReflectionGroupHeader}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding WentBetterLabel}" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+          <TextBox PlaceholderText="{Binding WentBetterHint}" Text="{Binding WentBetterText}"
+                   AcceptsReturn="True" MinHeight="64" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ChangeNextLabel}" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+          <TextBox PlaceholderText="{Binding ChangeNextHint}" Text="{Binding ChangeNextText}"
+                   AcceptsReturn="True" MinHeight="64" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="{Binding SaveReflectionLabel}" Command="{Binding SaveReflectionCommand}"
+                    Classes="primary" HorizontalAlignment="Left" />
+            <TextBlock Text="{Binding ReflectionStatus}" Foreground="{StaticResource MutedBrush}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="Export to Notion" Command="{Binding ExportNotionCommand}" IsEnabled="{Binding CanExport}" />
-        <Button Content="Reprocess" Command="{Binding ReprocessCommand}" />
-        <CheckBox Content="Invert speakers on reprocess" IsChecked="{Binding InvertSpeakers}" />
+        <Button Content="{Binding ExportNotionLabel}" Command="{Binding ExportNotionCommand}"
+                IsEnabled="{Binding CanExport}" Classes="ghost" />
+        <Button Content="{Binding OpenIcalLabel}" Command="{Binding ExportIcalCommand}"
+                IsEnabled="{Binding CanExport}" Classes="ghost" />
+        <Button Content="{Binding OpenFolderLabel}" Command="{Binding OpenFolderCommand}"
+                IsEnabled="{Binding CanOpenFolder}" Classes="ghost" />
+        <Button Content="{Binding ReprocessLabel}" Command="{Binding ReprocessCommand}"
+                IsEnabled="{Binding CanReprocess}" />
+        <CheckBox Content="{Binding InvertSpeakersLabel}" IsChecked="{Binding InvertSpeakers}" />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

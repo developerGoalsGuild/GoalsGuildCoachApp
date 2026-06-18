@@ -20,11 +20,15 @@ public class AdditionalAudioTests
         if (OperatingSystem.IsWindows())
         {
             Assert.IsType<WindowsLoopbackCapture>(capture);
+            return;
         }
-        else if (OperatingSystem.IsMacOS())
+
+        if (OperatingSystem.IsMacOS())
         {
             Assert.NotNull(capture);
-            Assert.False(await capture!.StartAsync(Channel.CreateBounded<AudioFrame>(1).Writer));
+            Assert.True(
+                capture is MacScreenCaptureKitCapture or MacCompositeCapture,
+                $"Expected SCK or composite capture, got {capture?.GetType().Name}");
         }
     }
 
@@ -37,7 +41,10 @@ public class AdditionalAudioTests
             BlackholeDeviceName = "BlackHole 2ch"
         }, tryNative: () => null);
 
-        Assert.Equal(CaptureSource.Virtual, selection.Source);
+        if (AudioDeviceHelper.FindInputDeviceIndex("BlackHole 2ch") is not null)
+            Assert.Equal(CaptureSource.Virtual, selection.Source);
+        else
+            Assert.Equal(CaptureSource.Demo, selection.Source);
     }
 
     [Fact]

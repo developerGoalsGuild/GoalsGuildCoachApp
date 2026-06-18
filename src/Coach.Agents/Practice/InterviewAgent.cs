@@ -23,16 +23,24 @@ public sealed class PracticeSession
 {
     private int _questionIndex;
 
-    public PracticeSession(IReadOnlyDictionary<string, object?> setup, IReadOnlyDictionary<string, object?> research, IReadOnlyList<Dictionary<string, object?>> questionPlan)
+    public PracticeSession(
+        IReadOnlyDictionary<string, object?> setup,
+        IReadOnlyDictionary<string, object?> research,
+        IReadOnlyList<Dictionary<string, object?>> questionPlan,
+        string? outputDir = null)
     {
         Setup = setup;
         Research = research;
         QuestionPlan = questionPlan;
+        OutputDir = outputDir;
+        if (!string.IsNullOrWhiteSpace(outputDir))
+            Directory.CreateDirectory(outputDir);
     }
 
     public IReadOnlyDictionary<string, object?> Setup { get; }
     public IReadOnlyDictionary<string, object?> Research { get; }
     public IReadOnlyList<Dictionary<string, object?>> QuestionPlan { get; }
+    public string? OutputDir { get; }
     public List<QaPair> QaPairs { get; } = [];
 
     public string Language => Setup.GetValueOrDefault("language")?.ToString() ?? "en";
@@ -40,6 +48,8 @@ public sealed class PracticeSession
     public int QuestionsAnswered => QaPairs.Count;
 
     public double AverageScore => QaPairs.Count == 0 ? 0 : QaPairs.Average(p => p.Score);
+
+    public void AddQaPair(QaPair pair) => QaPairs.Add(pair);
 
     public Dictionary<string, object?>? NextPlannedQuestion()
     {
@@ -55,6 +65,29 @@ public sealed class PracticeSession
 
     public string ToQaSummary() =>
         string.Join("\n", QaPairs.Select(p => $"- [{p.QuestionType}] score {p.Score}/10"));
+
+    public void SaveOutputs()
+    {
+        if (string.IsNullOrWhiteSpace(OutputDir))
+            return;
+
+        var transcript = ToTranscriptText();
+        Coach.Core.Outputs.MarkdownWriter.WriteTranscript(OutputDir, transcript);
+
+        var qaPayload = QaPairs.Select(p => new Dictionary<string, object?>
+        {
+            ["question_id"] = p.QuestionId,
+            ["question_type"] = p.QuestionType,
+            ["question"] = p.Question,
+            ["answer"] = p.Answer,
+            ["score"] = p.Score,
+            ["duration_secs"] = p.DurationSecs
+        }).ToList();
+
+        File.WriteAllText(
+            Path.Combine(OutputDir, "qa_pairs.json"),
+            System.Text.Json.JsonSerializer.Serialize(qaPayload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    }
 }
 
 public sealed class InterviewAgent : BaseAgent
@@ -158,18 +191,154 @@ public sealed class InterviewAgent : BaseAgent
         }
     }
 
-    public QaPair BuildQaPair(int questionId, string questionType, string question, string answer, IReadOnlyDictionary<string, object?> evaluation, double durationSecs, bool followUpAsked = false) =>
-        new(
+    public QaPair BuildQaPair(int questionId, string questionType, string question, string answer, IReadOnlyDictionary<string, object?> evaluation, double durationSecs, bool followUpAsked = false)
+    {
+        var starCheck = evaluation.TryGetValue("star_check", out var star) && star is IReadOnlyDictionary<string, object?> starDict
+            ? starDict.ToDictionary(kv => kv.Key, kv => kv.Value is true)
+            : new Dictionary<string, bool>();
+
+        var strengths = ToStringList(evaluation, "strengths");
+        var improvements = ToStringList(evaluation, "improvements");
+
+        string quote = "", better = "";
+        if (evaluation.TryGetValue("improvement_example", out var imp) && imp is IReadOnlyDictionary<string, object?> impDict)
+        {
+            quote = impDict.GetValueOrDefault("quote")?.ToString()?.Trim() ?? "";
+            better = impDict.GetValueOrDefault("better")?.ToString()?.Trim() ?? "";
+        }
+
+        return new QaPair(
             questionId,
             questionType,
             question,
             answer,
             int.TryParse(evaluation.GetValueOrDefault("score")?.ToString(), out var score) ? score : 5,
-            new Dictionary<string, bool>(),
-            Array.Empty<string>(),
-            Array.Empty<string>(),
+            starCheck,
+            strengths,
+            improvements,
             followUpAsked,
-            durationSecs);
+            durationSecs,
+            quote,
+            better);
+    }
+
+    public async Task<(Dictionary<string, object?> Summary, Dictionary<string, object?> Feedback, List<Dictionary<string, object?>> Actions)>
+        GenerateSessionReportAsync(PracticeSession session, CancellationToken cancellationToken = default)
+    {
+        if (session.QaPairs.Count == 0)
+            return EmptyReportTuple(session);
+
+        var language = session.Language;
+        var transcript = session.ToTranscriptText();
+        var qaSummary = session.ToQaSummary();
+
+        try
+        {
+            using var doc = await LlmClient.ParseJsonResponseAsync(
+                PracticePrompts.ReportUser(transcript, qaSummary, session.Setup, language),
+                AgentPrompts.PracticeReportSystem(language),
+                temperature: 0.3,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            var merged = EmptyReport();
+            foreach (var kv in JsonToDictionary(doc))
+                merged[kv.Key] = kv.Value;
+
+            if (int.TryParse(merged.GetValueOrDefault("overall_score")?.ToString(), out var score))
+                merged["overall_score"] = Math.Clamp(score, 1, 10);
+
+            var company = session.Setup.GetValueOrDefault("company")?.ToString() ?? "";
+            var role = session.Setup.GetValueOrDefault("role")?.ToString() ?? "";
+            var summary = new Dictionary<string, object?>
+            {
+                ["title"] = !string.IsNullOrWhiteSpace(role) && !string.IsNullOrWhiteSpace(company)
+                    ? $"Practice Interview — {role} at {company}"
+                    : "Practice Interview",
+                ["executive_summary"] = merged.GetValueOrDefault("executive_summary") ?? "",
+                ["hr_assessment"] = merged.GetValueOrDefault("hr_assessment") ?? "",
+                ["key_points"] = merged.GetValueOrDefault("key_points") ?? new List<object>(),
+                ["tone"] = merged.GetValueOrDefault("tone") ?? "neutral",
+                ["meeting_type"] = "Practice Interview",
+                ["language"] = language,
+                ["participants_noted"] = !string.IsNullOrWhiteSpace(role) && !string.IsNullOrWhiteSpace(company)
+                    ? new List<object> { role, company }
+                    : new List<object>()
+            };
+
+            var feedback = new Dictionary<string, object?>
+            {
+                ["overall_score"] = merged.GetValueOrDefault("overall_score") ?? 5,
+                ["strengths"] = merged.GetValueOrDefault("strengths") ?? new List<object>(),
+                ["areas_for_improvement"] = merged.GetValueOrDefault("improvements")
+                    ?? merged.GetValueOrDefault("areas_for_improvement")
+                    ?? new List<object>(),
+                ["tips_for_next_time"] = merged.GetValueOrDefault("next_session_tips")
+                    ?? merged.GetValueOrDefault("tips_for_next_time")
+                    ?? new List<object>(),
+                ["improvement_examples"] = merged.GetValueOrDefault("improvement_examples") ?? new List<object>()
+            };
+
+            var actions = new List<Dictionary<string, object?>>();
+            var improvements = ToObjectList(merged, "improvements");
+            for (var i = 0; i < Math.Min(improvements.Count, 5); i++)
+            {
+                var text = improvements[i]?.ToString() ?? "";
+                if (string.IsNullOrWhiteSpace(text))
+                    continue;
+                actions.Add(new Dictionary<string, object?>
+                {
+                    ["title"] = text.Length > 60 ? text[..60] : text,
+                    ["description"] = text,
+                    ["owner"] = "Me",
+                    ["priority"] = i == 0 ? "high" : "medium",
+                    ["type"] = "commitment"
+                });
+            }
+
+            return (summary, feedback, actions);
+        }
+        catch
+        {
+            return EmptyReportTuple(session);
+        }
+    }
+
+    private static (Dictionary<string, object?> Summary, Dictionary<string, object?> Feedback, List<Dictionary<string, object?>> Actions)
+        EmptyReportTuple(PracticeSession session)
+    {
+        var avg = (int)Math.Round(session.AverageScore);
+        var summary = new Dictionary<string, object?>
+        {
+            ["title"] = "Practice Interview",
+            ["executive_summary"] = $"Completed {session.QaPairs.Count} questions. Average score: {avg}/10.",
+            ["meeting_type"] = "Practice Interview",
+            ["language"] = session.Language
+        };
+        var feedback = new Dictionary<string, object?> { ["overall_score"] = Math.Clamp(avg, 1, 10) };
+        return (summary, feedback, []);
+    }
+
+    private static Dictionary<string, object?> EmptyReport() => new()
+    {
+        ["executive_summary"] = "",
+        ["hr_assessment"] = "",
+        ["key_points"] = new List<object>(),
+        ["tone"] = "neutral",
+        ["overall_score"] = 5,
+        ["strengths"] = new List<object>(),
+        ["improvements"] = new List<object>(),
+        ["next_session_tips"] = new List<object>()
+    };
+
+    private static List<string> ToStringList(IReadOnlyDictionary<string, object?> dict, string key) =>
+        dict.TryGetValue(key, out var value) && value is IEnumerable<object> items
+            ? items.Select(i => i?.ToString() ?? "").Where(s => !string.IsNullOrWhiteSpace(s)).ToList()
+            : [];
+
+    private static List<object> ToObjectList(IReadOnlyDictionary<string, object?> dict, string key) =>
+        dict.TryGetValue(key, out var value) && value is IEnumerable<object> items
+            ? items.ToList()
+            : [];
 
     private static Dictionary<string, object?> EmptyEvaluation() => new()
     {
@@ -207,11 +376,15 @@ internal static class PracticePrompts
 
     public static string EvaluateUser(string question, string questionType, string answer, IReadOnlyDictionary<string, object?> context, string language) =>
         $"Role: {context.GetValueOrDefault("role")} | Company: {context.GetValueOrDefault("company")}\nQuestion ({questionType}): {question}\nAnswer: {answer}";
+
+    public static string ReportUser(string transcript, string qaSummary, IReadOnlyDictionary<string, object?> setup, string language) =>
+        $"Company: {setup.GetValueOrDefault("company")}\nRole: {setup.GetValueOrDefault("role")}\nLanguage: {language}\n\nTranscript:\n{transcript}\n\nPer-question scores:\n{qaSummary}";
 }
 
 public sealed class PracticeFlowController
 {
     private readonly List<Dictionary<string, object?>> _followupQueue = [];
+    private readonly HashSet<Task> _pendingEvalTasks = [];
     private int _followupCounter;
     private int _plannedTotal;
 
@@ -220,6 +393,34 @@ public sealed class PracticeFlowController
         _plannedTotal = plannedTotal;
         _followupQueue.Clear();
         _followupCounter = 0;
+        _pendingEvalTasks.Clear();
+    }
+
+    public void TrackEvalTask(Task task)
+    {
+        _pendingEvalTasks.Add(task);
+        _ = task.ContinueWith(_ => _pendingEvalTasks.Remove(task), TaskScheduler.Default);
+    }
+
+    public async Task AwaitPendingEvalsAsync(TimeSpan timeout)
+    {
+        if (_pendingEvalTasks.Count == 0)
+            return;
+
+        var tasks = _pendingEvalTasks.ToArray();
+        using var cts = new CancellationTokenSource(timeout);
+        try
+        {
+            await Task.WhenAll(tasks).WaitAsync(cts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public void CancelPendingEvals()
+    {
+        _pendingEvalTasks.Clear();
     }
 
     public void QueueFollowUp(IReadOnlyDictionary<string, object?> evaluation, int questionId)
@@ -256,4 +457,25 @@ public sealed class PracticeFlowController
     }
 
     public (int PlannedTotal, int PendingFollowups) TotalDisplay() => (_plannedTotal, _followupQueue.Count);
+
+    public Dictionary<string, object?>? SkipQuestion(PracticeSession? session)
+    {
+        session?.AdvanceQuestion();
+        return NextQuestion(session);
+    }
+
+    public static void SortQaPairs(PracticeSession? session)
+    {
+        if (session is null || session.QaPairs.Count == 0)
+            return;
+        session.QaPairs.Sort((a, b) => a.QuestionId.CompareTo(b.QuestionId));
+    }
+
+    public void Reset()
+    {
+        CancelPendingEvals();
+        _followupQueue.Clear();
+        _followupCounter = 0;
+        _plannedTotal = 0;
+    }
 }

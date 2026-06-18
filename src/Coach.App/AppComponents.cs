@@ -20,6 +20,7 @@ public sealed class AppComponents : IAsyncDisposable
     public required SessionManager SessionManager { get; init; }
     public required CaptureSelection CaptureSelection { get; init; }
     public required TranscriptionPipeline Pipeline { get; init; }
+    public required ITranscriptionEngine TranscriptionEngine { get; set; }
     public required AgentOrchestrator Orchestrator { get; init; }
     public required LicenseService LicenseService { get; init; }
     public required DocumentIngestor Ingestor { get; init; }

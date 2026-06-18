@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Coach.App.I18n;
@@ -70,7 +71,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private NavItemViewModel? _selectedNavigationItem;
     [ObservableProperty] private string _windowTitle = Strings.T("app_name");
     [ObservableProperty] private string _statusLabel;
-    [ObservableProperty] private string _statusColor = "#8E8E93";
+    [ObservableProperty] private IBrush _statusBrush = new SolidColorBrush(Color.Parse("#8E8E93"));
     [ObservableProperty] private string _timerText = "";
     [ObservableProperty] private object? _activePanel;
     [ObservableProperty] private int _selectedPanelIndex;
@@ -81,6 +82,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     public event Action? ToggleWindowRequested;
     public event Action? QuitRequested;
+    public event Action? HistoryPanelActivated;
 
     partial void OnSelectedNavigationItemChanged(NavItemViewModel? value)
     {
@@ -102,6 +104,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 7 => Help,
                 _ => Dashboard
             };
+
+            if (value.Key == "history")
+                HistoryPanelActivated?.Invoke();
         }
     }
 
@@ -132,6 +137,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         NavigateTo("review");
     }
 
+    /// <summary>Called when the user ends a call — updates chrome immediately, before post-call agents finish.</summary>
+    public void NotifySessionEnded() => OnSessionEnded();
+
     private void OnStatusChanged(string status, string _, double bh, double mic)
     {
         Dashboard.MicLevel = mic;
@@ -152,11 +160,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private void SetStatusState(string state)
     {
         _statusState = state;
-        (StatusLabel, StatusColor) = state switch
+        (StatusLabel, StatusBrush) = state switch
         {
-            "live" => (T("status_live"), "#FF453A"),
-            "processing" => (T("status_processing"), "#FF9F0A"),
-            _ => (T("status_idle"), "#8E8E93")
+            "live" => (T("status_live"), new SolidColorBrush(Color.Parse("#FF453A"))),
+            "processing" => (T("status_processing"), new SolidColorBrush(Color.Parse("#FF9F0A"))),
+            _ => (T("status_idle"), new SolidColorBrush(Color.Parse("#8E8E93")))
         };
     }
 
@@ -174,5 +182,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Career.RefreshStrings();
         Settings.RefreshStrings();
         Help.RefreshStrings();
+        NativeApplicationMenu.Refresh();
     }
 }

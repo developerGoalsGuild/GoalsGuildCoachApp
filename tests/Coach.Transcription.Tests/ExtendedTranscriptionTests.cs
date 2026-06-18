@@ -124,6 +124,23 @@ public class WhisperNetEngineTests
         engine.Should().NotBeNull();
     }
 
+    [Fact]
+    public void TranscribeInterviewSample_WhenLiveWhisperEnabled()
+    {
+        if (Environment.GetEnvironmentVariable("RUN_LIVE_WHISPER") != "1")
+            return;
+
+        var wav = Coach.Audio.DevTestAudio.ResolvePath();
+        wav.Should().NotBeNullOrWhiteSpace();
+
+        var engine = new WhisperNetEngine("large-v3-turbo-q4", "en");
+        engine.Load().Should().BeTrue();
+
+        var text = WavTranscriptionHelper.TranscribeFile(wav!, engine, 16000);
+        text.Should().NotBeNullOrWhiteSpace();
+        text.ToLowerInvariant().Should().Contain("software");
+    }
+
     private static GgmlType InvokeResolve(string modelName)
     {
         var method = typeof(WhisperNetEngine).GetMethod("ResolveGgmlType", BindingFlags.Static | BindingFlags.NonPublic)!;

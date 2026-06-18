@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="GoalsGuild Coach"
+           Language="1033"
+           Version="$(var.Version)"
+           Manufacturer="GoalsGuild"
+           UpgradeCode="C9A8F2E1-4B3D-4A5E-9F1C-2D8E7B6A5C4F">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of GoalsGuild Coach is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Feature Id="ProductFeature" Title="GoalsGuild Coach" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentGroupRef Id="ShortcutComponents" />
+      <ComponentGroupRef Id="ProtocolComponents" />
+    </Feature>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFilesFolder">
+        <Directory Id="INSTALLFOLDER" Name="GoalsGuild Coach" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="GoalsGuild Coach" />
+      </Directory>
+    </Directory>
+  </Product>
+
+  <Fragment>
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="B2C3D4E5-F6A7-8901-BCDE-F12345678901">
+        <File Id="CoachAppExe" Source="$(var.PublishDir)\Coach.App.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <DirectoryRef Id="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcut" Guid="A1B2C3D4-E5F6-7890-ABCD-EF1234567890">
+        <Shortcut Id="ApplicationStartMenuShortcut"
+                  Name="GoalsGuild Coach"
+                  Description="AI interview coaching assistant"
+                  Target="[INSTALLFOLDER]Coach.App.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="CleanUpStartMenuFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\GoalsGuild\Coach"
+                       Name="StartMenuShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <ComponentGroup Id="ShortcutComponents">
+      <ComponentRef Id="StartMenuShortcut" />
+    </ComponentGroup>
+
+    <ComponentGroup Id="ProtocolComponents" Directory="INSTALLFOLDER">
+      <Component Id="GoalscoachUrlProtocol" Guid="C3D4E5F6-A7B8-9012-CDEF-123456789012">
+        <RegistryKey Root="HKLM" Key="Software\Classes\goalscoach">
+          <RegistryValue Type="string" Value="URL:GoalsGuild Coach Protocol" />
+          <RegistryValue Type="string" Name="URL Protocol" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\Classes\goalscoach\DefaultIcon">
+          <RegistryValue Type="string" Value="[INSTALLFOLDER]Coach.App.exe,0" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\Classes\goalscoach\shell\open\command">
+          <RegistryValue Type="string" Value="&quot;[INSTALLFOLDER]Coach.App.exe&quot; &quot;%1&quot;" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

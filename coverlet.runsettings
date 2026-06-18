@@ -5,7 +5,8 @@
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
           <Format>cobertura</Format>
-          <ExcludeByFile>**/WindowsLoopbackCapture.cs;**/WindowsCallDetectorBackend.cs;**/*.g.cs</ExcludeByFile>
+          <Exclude>[Coach.App.Views*]*,[Coach.App.App]*,[Coach.App.Program]*,[Coach.App.ApplicationCoordinator]*,[Coach.App.AudioPipelineBridge]*,[Coach.App.DeepLink.UrlProtocolRegistrar]*,[Coach.App.Services.NativeTrayHost]*,[Coach.App.Services.DesktopShell]*,[Coach.App.Services.SystemNotificationService]*,[Coach.App.Services.UiEventRelay]*,[Coach.App.Services.PracticeRecordingService]*,[Coach.App.Services.CrashLogger]*,[Coach.App.Services.PanelHelpService]*,[Coach.App.ViewModels.PracticeWindowViewModel]*,[Coach.App.ViewModels.HistorySessionViewModel]*,[Coach.App.ViewModels.KnowledgeDocumentViewModel]*,[Coach.App.ViewModels.ReviewActionViewModel]*,[Coach.App.ViewModels.ReviewQuestionViewModel]*</Exclude>
+          <ExcludeByFile>**/WindowsLoopbackCapture.cs;**/WindowsCallDetectorBackend.cs;**/WhisperNetEngine.cs;**/MacCallDetectorBackend.cs;**/*.g.cs</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>

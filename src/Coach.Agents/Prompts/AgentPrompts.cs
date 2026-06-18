@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
+using Coach.Licensing;
 
 namespace Coach.Agents.Prompts;
 
@@ -7,9 +9,22 @@ public static class SystemPromptLoader
 {
     private static readonly Assembly Assembly = typeof(SystemPromptLoader).Assembly;
     private static readonly Dictionary<string, string> Cache = new(StringComparer.Ordinal);
+    private static Dictionary<string, string>? _licensedCache;
+    private static bool _licensedCacheLoaded;
+
+    public static void InvalidateLicensedCache()
+    {
+        _licensedCache = null;
+        _licensedCacheLoaded = false;
+        Cache.Clear();
+    }
 
     public static string Load(string fileName)
     {
+        EnsureLicensedCache();
+        if (_licensedCache?.TryGetValue(fileName, out var licensed) == true)
+            return licensed;
+
         if (Cache.TryGetValue(fileName, out var cached))
             return cached;
 
@@ -24,6 +39,41 @@ public static class SystemPromptLoader
         var text = reader.ReadToEnd().Trim();
         Cache[fileName] = text;
         return text;
+    }
+
+    private static void EnsureLicensedCache()
+    {
+        if (_licensedCacheLoaded)
+            return;
+
+        _licensedCacheLoaded = true;
+        _licensedCache = new Dictionary<string, string>(StringComparer.Ordinal);
+        var state = LicenseGuard.GetRuntimeLicenseState();
+        if (!state.TryGetValue("session_token", out var token) || string.IsNullOrWhiteSpace(token))
+            return;
+        if (!state.TryGetValue("prompt_bundle", out var bundle) || string.IsNullOrWhiteSpace(bundle))
+            return;
+
+        try
+        {
+            var key = PromptCrypto.ExtractPromptKeyFromJwt(token);
+            var decrypted = PromptCrypto.DecryptPromptBundle(bundle, key);
+            if (decrypted.TryGetValue("prompts", out var promptsEl) && promptsEl.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in promptsEl.EnumerateObject())
+                {
+                    var value = prop.Value.ValueKind == JsonValueKind.String
+                        ? prop.Value.GetString()?.Trim() ?? ""
+                        : prop.Value.ToString();
+                    if (!string.IsNullOrWhiteSpace(value))
+                        _licensedCache[prop.Name] = value;
+                }
+            }
+        }
+        catch
+        {
+            _licensedCache.Clear();
+        }
     }
 
     public static string ForLanguage(string baseName, string language)

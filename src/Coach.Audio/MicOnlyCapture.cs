@@ -8,6 +8,7 @@ public sealed class MicOnlyCapture : IAudioCapture
     private readonly int _channels;
     private readonly int? _deviceNumber;
     private WaveInEvent? _waveIn;
+    private PortAudioMicInput? _portAudioMic;
     private ChannelWriter<AudioFrame>? _writer;
     private bool _running;
 
@@ -18,9 +19,41 @@ public sealed class MicOnlyCapture : IAudioCapture
         _deviceNumber = deviceNumber;
     }
 
-    public bool IsRunning => _running && _waveIn is not null;
+    public bool IsRunning => _running && (_waveIn is not null || _portAudioMic is not null);
 
     public Task<bool> StartAsync(ChannelWriter<AudioFrame> writer, CancellationToken cancellationToken = default)
+    {
+        if (PortAudioMicInput.IsSupported)
+            return StartPortAudioAsync(writer);
+
+        return StartWaveInAsync(writer);
+    }
+
+    private Task<bool> StartPortAudioAsync(ChannelWriter<AudioFrame> writer)
+    {
+        try
+        {
+            _writer = writer;
+            _portAudioMic = new PortAudioMicInput();
+            if (!_portAudioMic.Start(_sampleRate, OnPortAudioSamples, _deviceNumber))
+            {
+                _portAudioMic.Dispose();
+                _portAudioMic = null;
+                _running = false;
+                return Task.FromResult(false);
+            }
+
+            _running = true;
+            return Task.FromResult(true);
+        }
+        catch
+        {
+            _running = false;
+            return Task.FromResult(false);
+        }
+    }
+
+    private Task<bool> StartWaveInAsync(ChannelWriter<AudioFrame> writer)
     {
         try
         {
@@ -33,9 +66,7 @@ public sealed class MicOnlyCapture : IAudioCapture
             };
 
             if (_deviceNumber.HasValue)
-            {
                 _waveIn.DeviceNumber = _deviceNumber.Value;
-            }
 
             _waveIn.DataAvailable += OnDataAvailable;
             _waveIn.StartRecording();
@@ -52,6 +83,13 @@ public sealed class MicOnlyCapture : IAudioCapture
     public Task StopAsync()
     {
         _running = false;
+
+        if (_portAudioMic is not null)
+        {
+            _portAudioMic.Dispose();
+            _portAudioMic = null;
+        }
+
         if (_waveIn is not null)
         {
             _waveIn.DataAvailable -= OnDataAvailable;
@@ -63,12 +101,25 @@ public sealed class MicOnlyCapture : IAudioCapture
         return Task.CompletedTask;
     }
 
+    private void OnPortAudioSamples(float[] samples)
+    {
+        if (_writer is null || samples.Length == 0)
+            return;
+
+        var frame = new AudioFrame
+        {
+            Samples = samples,
+            Channels = 1,
+            SampleRate = _sampleRate
+        };
+
+        _writer.TryWrite(frame);
+    }
+
     private void OnDataAvailable(object? sender, WaveInEventArgs e)
     {
         if (_writer is null || e.BytesRecorded == 0)
-        {
             return;
-        }
 
         var sampleCount = e.BytesRecorded / sizeof(short);
         var samples = new float[sampleCount];

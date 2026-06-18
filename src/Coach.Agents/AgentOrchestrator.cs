@@ -1,8 +1,10 @@
 using Coach.Agents.Llm;
 using Coach.Core.Config;
 using Coach.Core.Core;
+using Coach.Core.Outputs;
 using Coach.Licensing;
 using Coach.Rag.Retrieval;
+using Microsoft.Extensions.Logging;
 
 namespace Coach.Agents;
 
@@ -14,6 +16,8 @@ public sealed class AgentOrchestrator
     private readonly SummaryAgent _summaryAgent;
     private readonly ActionAgent _actionAgent;
     private readonly FeedbackAgent _feedbackAgent;
+    private readonly SessionOutputWriter _outputWriter;
+    private readonly ILogger<AgentOrchestrator> _logger;
     private readonly SemaphoreSlim _suggestionLock = new(1, 1);
 
     private MeetingSession? _session;
@@ -27,7 +31,9 @@ public sealed class AgentOrchestrator
         SuggestionAgent suggestionAgent,
         SummaryAgent summaryAgent,
         ActionAgent actionAgent,
-        FeedbackAgent feedbackAgent)
+        FeedbackAgent feedbackAgent,
+        SessionOutputWriter? outputWriter = null,
+        ILogger<AgentOrchestrator>? logger = null)
     {
         _bus = eventBus;
         _settings = settings;
@@ -35,6 +41,8 @@ public sealed class AgentOrchestrator
         _summaryAgent = summaryAgent;
         _actionAgent = actionAgent;
         _feedbackAgent = feedbackAgent;
+        _outputWriter = outputWriter ?? new SessionOutputWriter(settings);
+        _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<AgentOrchestrator>.Instance;
     }
 
     public void Start()
@@ -158,6 +166,176 @@ public sealed class AgentOrchestrator
         };
         var feedback = await _feedbackAgent.RunAsync(feedbackCtx).ConfigureAwait(false);
         await _bus.PublishAsync(EventTopics.FeedbackReady, feedback).ConfigureAwait(false);
+
+        var actionList = ExtractActions(actionResult);
+        var summaryDict = ToMutableDict(summary);
+        var feedbackDict = ToMutableDict(feedback);
+
+        if (!string.IsNullOrWhiteSpace(session.OutputDir))
+        {
+            try
+            {
+                await _outputWriter.WriteAsync(
+                    session.OutputDir,
+                    summaryDict,
+                    actionList,
+                    feedbackDict,
+                    metadata,
+                    session.FullTranscript).ConfigureAwait(false);
+
+                await _bus.PublishAsync(EventTopics.StatusChanged, new
+                {
+                    status = "review",
+                    detail = $"Outputs saved to {session.OutputDir}"
+                }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not write session outputs to {OutputDir}", session.OutputDir);
+            }
+        }
+
         await _bus.PublishAsync(EventTopics.StatusChanged, new { status = "postcall_ready" }).ConfigureAwait(false);
     }
+
+    private static List<Dictionary<string, object?>> ExtractActions(IReadOnlyDictionary<string, object?> actionResult)
+    {
+        if (!actionResult.TryGetValue("actions", out var raw) || raw is null)
+            return [];
+
+        return raw switch
+        {
+            IEnumerable<Dictionary<string, object?>> dicts => dicts.ToList(),
+            IEnumerable<object> objects => objects
+                .Select(TryAsActionDict)
+                .Where(d => d is not null)
+                .Cast<Dictionary<string, object?>>()
+                .ToList(),
+            _ => []
+        };
+    }
+
+    private static Dictionary<string, object?>? TryAsActionDict(object item) =>
+        item switch
+        {
+            Dictionary<string, object?> dict => dict,
+            IReadOnlyDictionary<string, object?> readOnly => readOnly.ToDictionary(kv => kv.Key, kv => kv.Value),
+            _ => null
+        };
+
+    private static Dictionary<string, object?> ToMutableDict(IReadOnlyDictionary<string, object?> source) =>
+        source.ToDictionary(kv => kv.Key, kv => kv.Value);
+
+    public async Task ReprocessTranscriptAsync(
+        string fullTranscript,
+        string language,
+        IReadOnlyDictionary<string, object?> sessionMetadata,
+        string? outputDir = null,
+        IReadOnlyDictionary<string, object?>? fallbackSummary = null,
+        IReadOnlyList<Dictionary<string, object?>>? fallbackActions = null,
+        IReadOnlyDictionary<string, object?>? fallbackFeedback = null,
+        CancellationToken cancellationToken = default)
+    {
+        LicenseGuard.AssertLicensed(_settings);
+        var metadata = sessionMetadata.ToDictionary(kv => kv.Key, kv => kv.Value);
+        var summaryFallback = fallbackSummary is not null
+            ? ToMutableDict(fallbackSummary)
+            : new Dictionary<string, object?>();
+        var actionsFallback = fallbackActions?.ToList() ?? [];
+        var feedbackFallback = fallbackFeedback is not null
+            ? ToMutableDict(fallbackFeedback)
+            : new Dictionary<string, object?>();
+
+        var summaryCtx = new Dictionary<string, object?>
+        {
+            ["full_transcript"] = fullTranscript,
+            ["session_metadata"] = metadata,
+            ["language"] = language,
+        };
+
+        IReadOnlyDictionary<string, object?> summary;
+        try
+        {
+            summary = await _summaryAgent.RunAsync(summaryCtx, cancellationToken).ConfigureAwait(false);
+            if (!HasSummaryContent(summary) && summaryFallback.Count > 0)
+                summary = summaryFallback;
+        }
+        catch
+        {
+            summary = summaryFallback.Count > 0 ? summaryFallback : new Dictionary<string, object?>();
+        }
+        await _bus.PublishAsync(EventTopics.SummaryReady, summary, cancellationToken).ConfigureAwait(false);
+
+        List<Dictionary<string, object?>> actions;
+        try
+        {
+            var actionResult = await _actionAgent.RunAsync(new Dictionary<string, object?>
+            {
+                ["summary"] = summary,
+                ["full_transcript"] = fullTranscript,
+                ["language"] = language,
+            }, cancellationToken).ConfigureAwait(false);
+            actions = ExtractActions(actionResult);
+            if (actions.Count == 0 && actionsFallback.Count > 0)
+                actions = actionsFallback;
+        }
+        catch
+        {
+            actions = actionsFallback;
+        }
+        await _bus.PublishAsync(EventTopics.ActionsReady,
+            new Dictionary<string, object?> { ["actions"] = actions }, cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyDictionary<string, object?> feedback;
+        try
+        {
+            feedback = await _feedbackAgent.RunAsync(new Dictionary<string, object?>
+            {
+                ["summary"] = summary,
+                ["actions"] = actions,
+                ["full_transcript"] = fullTranscript,
+                ["language"] = language,
+            }, cancellationToken).ConfigureAwait(false);
+            if (!HasFeedbackContent(feedback) && feedbackFallback.Count > 0)
+                feedback = feedbackFallback;
+        }
+        catch
+        {
+            feedback = feedbackFallback.Count > 0 ? feedbackFallback : new Dictionary<string, object?>();
+        }
+        await _bus.PublishAsync(EventTopics.FeedbackReady, feedback, cancellationToken).ConfigureAwait(false);
+
+        if (!string.IsNullOrWhiteSpace(outputDir))
+        {
+            try
+            {
+                await _outputWriter.WriteAsync(
+                    outputDir,
+                    ToMutableDict(summary),
+                    actions,
+                    ToMutableDict(feedback),
+                    metadata,
+                    fullTranscript,
+                    cancellationToken).ConfigureAwait(false);
+                await _bus.PublishAsync(EventTopics.StatusChanged, new
+                {
+                    status = "review",
+                    detail = $"Outputs saved to {outputDir}"
+                }, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not rewrite outputs to {OutputDir}", outputDir);
+            }
+        }
+
+        await _bus.PublishAsync(EventTopics.StatusChanged, new { status = "postcall_ready" }, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static bool HasSummaryContent(IReadOnlyDictionary<string, object?> summary) =>
+        !string.IsNullOrWhiteSpace(summary.GetValueOrDefault("executive_summary")?.ToString());
+
+    private static bool HasFeedbackContent(IReadOnlyDictionary<string, object?> feedback) =>
+        feedback.ContainsKey("overall_score");
 }

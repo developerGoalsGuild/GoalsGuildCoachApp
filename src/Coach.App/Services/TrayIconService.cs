@@ -20,7 +20,11 @@ public sealed class TrayIconService : IDisposable
         _sessionActive = active;
     }
 
-    public void Notify(string title, string message) => _pending.Enqueue((title, message));
+    public void Notify(string title, string message)
+    {
+        _pending.Enqueue((title, message));
+        SystemNotificationService.Show(title, message);
+    }
 
     public bool TryDequeueNotification(out string title, out string message)
     {

@@ -15,7 +15,8 @@ public static class TranscriptionFactory
         {
             "local" => new WhisperNetEngine(
                 string.IsNullOrWhiteSpace(customModel) ? settings.WhisperModel : customModel,
-                language),
+                language,
+                ResolveModelDirectory(settings)),
             "openai" => new CloudWhisperEngine(
                 settings.OpenAiApiKey,
                 model,
@@ -25,7 +26,16 @@ public static class TranscriptionFactory
             "deepgram" => new DeepgramEngine(settings.DeepgramApiKey, model, language),
             _ => new WhisperNetEngine(
                 string.IsNullOrWhiteSpace(customModel) ? settings.WhisperModel : customModel,
-                language)
+                language,
+                ResolveModelDirectory(settings))
         };
+    }
+
+    private static string ResolveModelDirectory(TranscriptionSettings settings)
+    {
+        if (!string.IsNullOrWhiteSpace(settings.ModelDirectory))
+            return settings.ModelDirectory;
+
+        return Path.Combine(Path.GetTempPath(), "GoalsGuildCoach", "models");
     }
 }

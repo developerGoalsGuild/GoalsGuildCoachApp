@@ -102,27 +102,13 @@ public static class NativeCaptureFactory
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
-            return new MacNativeCaptureStub(sampleRate);
+            if (MacScreenCaptureKitCapture.IsAvailable())
+                return new MacScreenCaptureKitCapture(sampleRate);
+
+            var systemDevice = AudioDeviceHelper.ResolveSystemDeviceIndex(null, "BlackHole 2ch");
+            return new MacCompositeCapture(sampleRate, systemDevice);
         }
 
         return null;
     }
-}
-
-internal sealed class MacNativeCaptureStub : IAudioCapture
-{
-    public MacNativeCaptureStub(int sampleRate = 16000)
-    {
-        _ = sampleRate;
-    }
-
-    public bool IsRunning => false;
-
-    public Task<bool> StartAsync(ChannelWriter<AudioFrame> writer, CancellationToken cancellationToken = default)
-    {
-        _ = writer;
-        return Task.FromResult(false);
-    }
-
-    public Task StopAsync() => Task.CompletedTask;
 }

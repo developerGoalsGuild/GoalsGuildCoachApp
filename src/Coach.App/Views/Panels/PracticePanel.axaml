@@ -3,19 +3,63 @@
              xmlns:vm="using:Coach.App.ViewModels"
              x:Class="Coach.App.Views.Panels.PracticePanel"
              x:DataType="vm:PracticeViewModel">
-  <ScrollViewer Padding="20">
-    <StackPanel Spacing="12" MaxWidth="520">
-      <TextBlock Text="Practice Interview" FontSize="20" FontWeight="Bold" />
-      <TextBox Watermark="Company" Text="{Binding Company}" />
-      <TextBox Watermark="Role" Text="{Binding Role}" />
-      <ComboBox SelectedItem="{Binding Language}" Width="200">
-        <ComboBoxItem Content="en" />
-        <ComboBoxItem Content="pt" />
-        <ComboBoxItem Content="es" />
-        <ComboBoxItem Content="fr" />
-      </ComboBox>
-      <Button Content="Start Practice Session" Command="{Binding StartPracticeCommand}" Classes="primary" />
-      <TextBlock Text="{Binding Status}" Foreground="{StaticResource MutedBrush}" />
+  <ScrollViewer Classes="panel-scroll">
+    <StackPanel Spacing="16" MaxWidth="640">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding PanelTitle}" Classes="panel-title" />
+          <TextBlock Text="{Binding Subtitle}" Classes="panel-subtitle" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="nav-help" Content="{Binding HelpButtonLabel}"
+                Command="{Binding ShowPanelHelpCommand}" VerticalAlignment="Top" />
+      </Grid>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding JobDetailsHeader}" Classes="section-title" />
+          <TextBox PlaceholderText="{Binding CompanyWatermark}" Text="{Binding Company}" />
+          <TextBox PlaceholderText="{Binding RoleWatermark}" Text="{Binding Role}" />
+          <TextBox PlaceholderText="{Binding ObjectiveWatermark}" Text="{Binding Objective}" />
+          <TextBox PlaceholderText="{Binding JobDescWatermark}" Text="{Binding JobDescription}"
+                   AcceptsReturn="True" MinHeight="100" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding BackgroundHeader}" Classes="section-title" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0" PlaceholderText="{Binding CvFileLabel}" Text="{Binding CvFilePath}" IsReadOnly="True" />
+            <Button Grid.Column="1" Content="{Binding BrowseCvLabel}" Command="{Binding BrowseCvCommand}" Classes="ghost" />
+          </Grid>
+          <TextBlock Text="{Binding BackgroundLabel}" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+          <TextBox PlaceholderText="{Binding BackgroundWatermark}" Text="{Binding Background}"
+                   AcceptsReturn="True" MinHeight="100" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding OptionsHeader}" Classes="section-title" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding LanguageLabel}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="0" Grid.Column="1" SelectedItem="{Binding Language}" Width="200" HorizontalAlignment="Left">
+              <ComboBoxItem Content="en" />
+              <ComboBoxItem Content="pt" />
+              <ComboBoxItem Content="es" />
+              <ComboBoxItem Content="fr" />
+            </ComboBox>
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding DurationLabel}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding PlannedDuration}"
+                           Minimum="10" Maximum="120" Width="120" HorizontalAlignment="Left" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Button Content="{Binding StartLabel}" Command="{Binding StartPracticeCommand}"
+              Classes="primary" HorizontalAlignment="Left" MinWidth="160" />
+      <TextBlock Text="{Binding Status}" Foreground="{StaticResource DangerBrush}"
+                 TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

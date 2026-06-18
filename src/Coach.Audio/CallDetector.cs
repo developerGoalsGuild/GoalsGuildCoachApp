@@ -139,13 +139,169 @@ public sealed class CallDetector
 
 internal sealed class MacCallDetectorBackend : ICallDetectorBackend
 {
-    public Task<CallSource?> DetectAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<CallSource?>(null);
+    private const string MeetScript = """
+        tell application "System Events"
+            if exists (process "Google Chrome") then
+                tell application "Google Chrome"
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            if URL of t contains "meet.google.com/" then
+                                return URL of t
+                            end if
+                        end repeat
+                    end repeat
+                end tell
+            end if
+        end tell
+        return ""
+        """;
+
+    private const string TeamsScript = """
+        try
+            tell application "System Events"
+                if exists (process "Microsoft Teams") then
+                    tell process "Microsoft Teams"
+                        set winNames to name of every window
+                        repeat with winName in winNames
+                            set n to winName as string
+                            if n contains "Call" or n contains "Meeting" or n contains "meeting" then
+                                return "call"
+                            end if
+                            if n contains "Reuni" or n contains "Chamada" or n contains "Liga" then
+                                return "call"
+                            end if
+                        end repeat
+                    end tell
+                end if
+            end tell
+        end try
+        return ""
+        """;
+
+    private const string WhatsAppScript = """
+        try
+            tell application "WhatsApp"
+                if running then
+                    set winNames to name of every window
+                    repeat with winName in winNames
+                        set n to winName as string
+                        if n contains "Voice call" or n contains "Video call" or n contains "Ongoing call" then
+                            return "call"
+                        end if
+                        if n contains "Chamada de voz" or n contains "Chamada de v" or n contains "liga" then
+                            return "call"
+                        end if
+                    end repeat
+                end if
+            end tell
+        end try
+        return ""
+        """;
+
+    public async Task<CallSource?> DetectAsync(CancellationToken cancellationToken = default)
+    {
+        var meetUrl = await AppleScriptRunner.RunAsync(MeetScript, cancellationToken).ConfigureAwait(false);
+        if (CallDetector.IsMeetUrl(meetUrl))
+            return CallSource.Meet;
+
+        var teams = await AppleScriptRunner.RunAsync(TeamsScript, cancellationToken).ConfigureAwait(false);
+        if (teams == "call")
+            return CallSource.Teams;
+
+        var whatsapp = await AppleScriptRunner.RunAsync(WhatsAppScript, cancellationToken).ConfigureAwait(false);
+        if (whatsapp == "call")
+            return CallSource.WhatsApp;
+
+        return null;
+    }
+}
+
+internal static class AppleScriptRunner
+{
+    public static async Task<string> RunAsync(string script, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var process = new System.Diagnostics.Process
+            {
+                StartInfo = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "osascript",
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            };
+            process.StartInfo.ArgumentList.Add("-e");
+            process.StartInfo.ArgumentList.Add(script);
+            process.Start();
+
+            using var registration = cancellationToken.Register(() =>
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+            });
+
+            var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var completed = await Task.WhenAny(outputTask, Task.Delay(TimeSpan.FromSeconds(3), cancellationToken))
+                .ConfigureAwait(false);
+            if (completed != outputTask)
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+                return string.Empty;
+            }
+
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            return (await outputTask.ConfigureAwait(false)).Trim();
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
 }
 
 [ExcludeFromCodeCoverage]
 internal sealed class WindowsCallDetectorBackend : ICallDetectorBackend
 {
-    public Task<CallSource?> DetectAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<CallSource?>(null);
+    public Task<CallSource?> DetectAsync(CancellationToken cancellationToken = default)
+    {
+        if (!OperatingSystem.IsWindows())
+            return Task.FromResult<CallSource?>(null);
+
+        try
+        {
+            foreach (var proc in System.Diagnostics.Process.GetProcesses())
+            {
+                using (proc)
+                {
+                    var title = proc.MainWindowTitle;
+                    if (string.IsNullOrWhiteSpace(title))
+                        continue;
+
+                    var name = proc.ProcessName.ToLowerInvariant();
+                    if (name.Contains("teams", StringComparison.Ordinal) &&
+                        (title.Contains("Call", StringComparison.OrdinalIgnoreCase) ||
+                         title.Contains("Meeting", StringComparison.OrdinalIgnoreCase) ||
+                         title.Contains("Reuni", StringComparison.OrdinalIgnoreCase)))
+                        return Task.FromResult<CallSource?>(CallSource.Teams);
+
+                    if (name.Contains("chrome", StringComparison.Ordinal) &&
+                        CallDetector.IsMeetUrl(title))
+                        return Task.FromResult<CallSource?>(CallSource.Meet);
+
+                    if (name.Contains("whatsapp", StringComparison.Ordinal) &&
+                        (title.Contains("Voice call", StringComparison.OrdinalIgnoreCase) ||
+                         title.Contains("Video call", StringComparison.OrdinalIgnoreCase) ||
+                         title.Contains("Chamada", StringComparison.OrdinalIgnoreCase)))
+                        return Task.FromResult<CallSource?>(CallSource.WhatsApp);
+                }
+            }
+        }
+        catch
+        {
+        }
+
+        return Task.FromResult<CallSource?>(null);
+    }
 }

@@ -108,6 +108,20 @@ public sealed class MeetingSession
 
     public string FullTranscript => string.Join(Environment.NewLine, Segments.Select(s => s.Formatted()));
 
+    public void PersistTranscriptSnapshot()
+    {
+        if (string.IsNullOrWhiteSpace(OutputDir))
+            return;
+
+        try
+        {
+            Outputs.MarkdownWriter.WriteTranscript(OutputDir, FullTranscript);
+        }
+        catch
+        {
+        }
+    }
+
     public string RecentTranscript => GetRecentText(60.0);
 
     public double DurationSeconds

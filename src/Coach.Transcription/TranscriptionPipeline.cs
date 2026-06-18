@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using System.Threading.Channels;
 using Coach.Core.Core;
 
 namespace Coach.Transcription;
@@ -84,7 +85,19 @@ public sealed class TranscriptionPipeline
         _apiErrorNotified = false;
         _speakerWindow.Clear();
 
-        await Task.Run(_engine.Load, _cts.Token);
+        var loaded = await Task.Run(() => _engine.Load(), _cts.Token);
+
+        if (!loaded)
+        {
+            await _eventBus.PublishAsync(
+                EventTopics.StatusChanged,
+                new Dictionary<string, object>
+                {
+                    ["status"] = "error",
+                    ["detail"] = "Speech-to-text engine failed to load. Check Settings → Speech-to-text."
+                },
+                _cts.Token);
+        }
 
         _feederTask = Task.Run(() => FeederLoopAsync(_cts.Token), _cts.Token);
         _processorTask = Task.Run(() => ProcessorLoopAsync(_cts.Token), _cts.Token);
@@ -97,31 +110,33 @@ public sealed class TranscriptionPipeline
             return;
         }
 
-        await _cts.CancelAsync();
-        if (_feederTask is not null)
-        {
-            try
-            {
-                await _feederTask;
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
+        _buffer.Complete();
 
-        if (_processorTask is not null)
-        {
-            try
-            {
-                await _processorTask;
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
+        await _cts.CancelAsync();
+        await WaitTaskAsync(_feederTask, TimeSpan.FromSeconds(3));
+        await WaitTaskAsync(_processorTask, TimeSpan.FromSeconds(3));
 
         _cts.Dispose();
         _cts = null;
+        _feederTask = null;
+        _processorTask = null;
+    }
+
+    private static async Task WaitTaskAsync(Task? task, TimeSpan timeout)
+    {
+        if (task is null)
+            return;
+
+        try
+        {
+            await task.WaitAsync(timeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private AudioBuffer CreateBuffer() =>
@@ -188,6 +203,10 @@ public sealed class TranscriptionPipeline
             {
                 break;
             }
+            catch (ChannelClosedException)
+            {
+                break;
+            }
 
             var backlog = _buffer.QueuedSegments;
             if (backlog > CatchUpThreshold)
@@ -250,6 +269,7 @@ public sealed class TranscriptionPipeline
             };
 
             _session?.AddSegment(segment);
+            _session?.PersistTranscriptSnapshot();
             await _eventBus.PublishAsync(EventTopics.TranscriptSegment, segment, cancellationToken);
             await _eventBus.PublishAsync(EventTopics.TranscriptUpdated, segment, cancellationToken);
         }

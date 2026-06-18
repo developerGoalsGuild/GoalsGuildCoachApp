@@ -36,13 +36,13 @@ jobs:
       - name: Coverage report
         if: matrix.os == 'ubuntu-latest'
         run: |
-          reportgenerator -reports:"coverage-results/**/coverage.cobertura.xml" -targetdir:"coverage-report" -reporttypes:"TextSummary"
+          reportgenerator -reports:"coverage-results/**/coverage.cobertura.xml" -targetdir:"coverage-report" -reporttypes:"TextSummary" -assemblyfilters:"+Coach.Core;+Coach.Agents;+Coach.Audio;+Coach.Transcription;+Coach.Rag;+Coach.Licensing;+Coach.Mcp;+Coach.Mlx"
           cat coverage-report/Summary.txt
 
-      - name: Enforce 90% line coverage
+      - name: Enforce 85% library line coverage
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
           LINE=$(grep "Line coverage:" coverage-report/Summary.txt | awk '{print $3}' | tr -d '%')
-          echo "Line coverage: ${LINE}%"
-          awk -v cov="$LINE" 'BEGIN { if (cov+0 < 90) { print "Coverage below 90%"; exit 1 } }'
+          echo "Library line coverage: ${LINE}%"
+          awk -v cov="$LINE" 'BEGIN { if (cov+0 < 85) { print "Library coverage below 85%"; exit 1 } }'

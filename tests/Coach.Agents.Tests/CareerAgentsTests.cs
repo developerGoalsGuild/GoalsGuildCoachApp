@@ -131,6 +131,17 @@ public class CareerExporterExtendedTests
     }
 
     [Fact]
+    public void AtsResumeBlocks_ParsesBulletsAndHeadings()
+    {
+        var blocks = CareerExporters.AtsResumeBlocks(new Dictionary<string, object?>
+        {
+            ["rewritten_cv"] = "EXPERIENCE:\n- Built APIs\nSummary line"
+        });
+        blocks.Should().Contain(b => b.Kind == "heading" && b.Text == "EXPERIENCE");
+        blocks.Should().Contain(b => b.Kind == "bullet" && b.Text == "Built APIs");
+    }
+
+    [Fact]
     public async Task ExportPdfAsync_WritesFile()
     {
         var dir = TestEnvironment.CreateTempDirectory();

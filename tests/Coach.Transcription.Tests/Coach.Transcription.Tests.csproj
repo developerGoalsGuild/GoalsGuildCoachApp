@@ -28,6 +28,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Coach.Transcription\Coach.Transcription.csproj" />
     <ProjectReference Include="..\..\src\Coach.Core\Coach.Core.csproj" />
+    <ProjectReference Include="..\..\src\Coach.Audio\Coach.Audio.csproj" />
   </ItemGroup>
 
 </Project>

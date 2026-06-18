@@ -70,6 +70,8 @@ public sealed class DocumentIngestor
 
     public IReadOnlyList<DocumentInfo> ListDocuments() => _store.ListDocuments();
 
+    public static string ExtractText(string path) => ParseDocument(path);
+
     internal static string ParseDocument(string path)
     {
         var suffix = Path.GetExtension(path).ToLowerInvariant();

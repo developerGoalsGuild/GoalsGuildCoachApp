@@ -86,6 +86,20 @@ public class SettingsViewModelTests
         vm.LlmProvider.Should().Be("openai");
         vm.WhisperModel.Should().Be("base");
     }
+
+    [Theory]
+    [InlineData("native", false)]
+    [InlineData("mic_only", false)]
+    [InlineData("auto", false)]
+    [InlineData("virtual", true)]
+    public void ShowVirtualDeviceSettings_OnlyForMacVirtualMode(string mode, bool expectedOnMac)
+    {
+        var vm = new SettingsViewModel { AudioCaptureMode = mode };
+        if (OperatingSystem.IsMacOS())
+            vm.ShowVirtualDeviceSettings.Should().Be(expectedOnMac);
+        else
+            vm.ShowVirtualDeviceSettings.Should().BeFalse();
+    }
 }
 
 public class DashboardViewModelExtraTests
@@ -97,6 +111,17 @@ public class DashboardViewModelExtraTests
         vm.AddTranscriptLine("Hello", "00:01", "me");
         vm.TranscriptLines.Should().HaveCount(1);
         vm.TranscriptLines[0].Text.Should().Be("Hello");
+    }
+
+    [Fact]
+    public void RefreshStrings_PopulatesButtonLabels()
+    {
+        Strings.SetLanguage("en");
+        var vm = new DashboardViewModel();
+        vm.StartRecordingLabel.Should().BeEmpty();
+        vm.RefreshStrings();
+        vm.StartRecordingLabel.Should().Be(Strings.T("btn_start_recording"));
+        vm.EndCallLabel.Should().Be(Strings.T("btn_end_call"));
     }
 }
 

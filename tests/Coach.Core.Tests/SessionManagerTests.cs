@@ -77,6 +77,22 @@ public class SessionManagerTests
     }
 
     [Fact]
+    public async Task StartSessionAsync_AllowsNewSessionAfterPreviousEnded()
+    {
+        var settings = new Settings { SessionsDir = TestEnvironment.CreateTempDirectory() };
+        settings.Normalize();
+        var manager = new SessionManager(new EventBus(), settings);
+
+        await manager.StartSessionAsync(CallSource.Teams, "First");
+        await manager.EndSessionAsync();
+        manager.HasActiveSession.Should().BeFalse();
+
+        var second = await manager.StartSessionAsync(CallSource.Meet, "Second");
+        second.Should().NotBeNull();
+        manager.HasActiveSession.Should().BeTrue();
+    }
+
+    [Fact]
     public void WriteInitialSessionManifest_WritesStub()
     {
         var temp = TestEnvironment.CreateTempDirectory();

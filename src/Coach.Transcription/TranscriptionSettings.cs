@@ -21,4 +21,5 @@ public sealed class TranscriptionSettings
     public string DeepgramApiKey { get; set; } = "";
     public string OpenAiBaseUrl { get; set; } = "https://api.openai.com/v1";
     public string WhisperModel { get; set; } = "base";
+    public string ModelDirectory { get; set; } = "";
 }

@@ -42,6 +42,18 @@ public static class AudioCaptureFactory
         var mode = NormalizeMode(settings.AudioCaptureMode);
         tryNative ??= () => NativeCaptureFactory.TryCreateNative(settings.SampleRate);
 
+        if (DevTestAudio.ResolvePath() is { } testAudioPath &&
+            (DevTestAudio.DevReplayEnabled() || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GOALSGUILD_TEST_AUDIO"))))
+        {
+            return new CaptureSelection
+            {
+                Capture = new WavFileCapture(testAudioPath, settings.SampleRate),
+                Source = CaptureSource.Demo,
+                MicOnlyMode = true,
+                ChannelCount = 1
+            };
+        }
+
         if (IsNativeAllowed(mode, settings.AppStoreEdition))
         {
             var native = tryNative();
@@ -106,12 +118,22 @@ public static class AudioCaptureFactory
 
     private static IAudioCapture? TryVirtualCapture(AudioCaptureSettings settings)
     {
-        if (string.IsNullOrWhiteSpace(settings.AggregateDeviceName) &&
-            string.IsNullOrWhiteSpace(settings.BlackholeDeviceName))
+        if (OperatingSystem.IsMacOS())
         {
-            return null;
+            var systemDevice = AudioDeviceHelper.ResolveSystemDeviceIndex(
+                settings.AggregateDeviceName,
+                settings.BlackholeDeviceName);
+            if (systemDevice is null)
+                return null;
+
+            return new MacCompositeCapture(settings.SampleRate, systemDevice);
         }
 
-        return new MicOnlyCapture(settings.SampleRate, channels: 2);
+        if (OperatingSystem.IsWindows())
+        {
+            return NativeCaptureFactory.TryCreateNative(settings.SampleRate);
+        }
+
+        return null;
     }
 }

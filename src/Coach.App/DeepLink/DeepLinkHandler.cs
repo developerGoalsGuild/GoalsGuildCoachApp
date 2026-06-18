@@ -20,6 +20,7 @@ public sealed class DeepLinkHandler
 
     public void Install()
     {
+        UrlProtocolRegistrar.Register();
         _relayTimer = new Timer(_ => PollRelay(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(750));
     }
 

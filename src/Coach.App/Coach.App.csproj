@@ -13,8 +13,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\*.icns" />
     <AvaloniaResource Include="Styles\**" />
+    <Content Include="Assets\icon.icns" CopyToOutputDirectory="PreserveNewest" Link="Assets\icon.icns" />
   </ItemGroup>
 
   <ItemGroup>

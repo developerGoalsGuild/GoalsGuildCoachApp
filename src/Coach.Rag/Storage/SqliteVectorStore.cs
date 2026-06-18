@@ -19,10 +19,11 @@ public interface IVectorStore
     IReadOnlyList<VectorSearchResult> Query(float[] queryEmbedding, int nResults = 5, string? docIdFilter = null);
     bool DeleteDocument(string docId);
     IReadOnlyList<DocumentInfo> ListDocuments();
+    int CountChunksForDocument(string docId);
     int Count();
 }
 
-public sealed record DocumentInfo(string DocId, string Filename);
+public sealed record DocumentInfo(string DocId, string Filename, int ChunkCount = 0);
 
 public sealed class SqliteVectorStore : IVectorStore, IDisposable
 {
@@ -126,16 +127,28 @@ public sealed class SqliteVectorStore : IVectorStore, IDisposable
         EnsureOpen();
         var docs = new Dictionary<string, DocumentInfo>(StringComparer.Ordinal);
         using var cmd = _connection!.CreateCommand();
-        cmd.CommandText = "SELECT DISTINCT doc_id, source FROM chunks";
+        cmd.CommandText = """
+            SELECT doc_id, source, COUNT(*) AS chunk_count
+            FROM chunks
+            GROUP BY doc_id, source
+            """;
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
             var docId = reader.GetString(0);
-            if (!docs.ContainsKey(docId))
-                docs[docId] = new DocumentInfo(docId, reader.GetString(1));
+            docs[docId] = new DocumentInfo(docId, reader.GetString(1), reader.GetInt32(2));
         }
 
         return docs.Values.ToList();
+    }
+
+    public int CountChunksForDocument(string docId)
+    {
+        EnsureOpen();
+        using var cmd = _connection!.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM chunks WHERE doc_id = $doc_id";
+        cmd.Parameters.AddWithValue("$doc_id", docId);
+        return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
     public int Count()

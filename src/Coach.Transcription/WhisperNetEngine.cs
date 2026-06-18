@@ -22,6 +22,9 @@ public sealed class WhisperNetEngine : ITranscriptionEngine, IAsyncDisposable, I
     private WhisperProcessor? _processor;
     private bool _loaded;
 
+    public string ModelName => _modelName;
+    public string LanguageHint => _languageHint;
+
     public WhisperNetEngine(string modelName = "base", string languageHint = "auto", string? modelDirectory = null)
     {
         _modelName = modelName;
@@ -127,9 +130,23 @@ public sealed class WhisperNetEngine : ITranscriptionEngine, IAsyncDisposable, I
     [ExcludeFromCodeCoverage]
     private async Task EnsureModelAsync()
     {
+        Directory.CreateDirectory(Path.GetDirectoryName(_modelPath)!);
+
         if (File.Exists(_modelPath))
-        {
             return;
+
+        var legacyPath = Path.Combine(Path.GetTempPath(), $"ggml-{_modelName}.bin");
+        if (File.Exists(legacyPath))
+        {
+            try
+            {
+                File.Copy(legacyPath, _modelPath, overwrite: false);
+                if (File.Exists(_modelPath))
+                    return;
+            }
+            catch
+            {
+            }
         }
 
         var ggmlType = ResolveGgmlType(_modelName);

@@ -61,8 +61,16 @@ public class NotionToolsTests
     [Fact]
     public async Task GetNotionDatabases_ReturnsErrorWithoutToken()
     {
-        Environment.SetEnvironmentVariable("NOTION_TOKEN", null);
-        var result = await NotionTools.GetNotionDatabases();
-        Assert.Contains("NOTION_TOKEN", result);
+        var previous = Environment.GetEnvironmentVariable("NOTION_TOKEN");
+        try
+        {
+            Environment.SetEnvironmentVariable("NOTION_TOKEN", "");
+            var result = await NotionTools.GetNotionDatabases(notionToken: "");
+            Assert.Contains("NOTION_TOKEN", result);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NOTION_TOKEN", previous);
+        }
     }
 }

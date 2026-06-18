@@ -126,12 +126,13 @@ public class ThresholdCoverageTests
     }
 
     [Fact]
-    public async Task MacNativeCaptureStub_StartReturnsFalse()
+    public void MacNativeCapture_IsReturnedOnMac()
     {
         if (!OperatingSystem.IsMacOS())
             return;
 
-        var capture = NativeCaptureFactory.TryCreateNative()!;
-        (await capture.StartAsync(Channel.CreateBounded<AudioFrame>(1).Writer)).Should().BeFalse();
+        var capture = NativeCaptureFactory.TryCreateNative();
+        capture.Should().NotBeNull();
+        (capture is MacScreenCaptureKitCapture or MacCompositeCapture).Should().BeTrue();
     }
 }

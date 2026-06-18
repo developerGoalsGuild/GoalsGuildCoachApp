@@ -57,6 +57,9 @@ public static class AppHost
             actionAgent,
             feedbackAgent);
         orchestrator.Start();
+        Coach.Agents.Prompts.SystemPromptLoader.InvalidateLicensedCache();
+        LicenseGuard.RuntimeStateChanged += () =>
+            Coach.Agents.Prompts.SystemPromptLoader.InvalidateLicensedCache();
 
         var captureSettings = new AudioCaptureSettings
         {
@@ -78,8 +81,10 @@ public static class AppHost
             OpenAiApiKey = settings.OpenAiApiKey,
             OpenAiBaseUrl = settings.OpenAiBaseUrl,
             GroqApiKey = settings.GroqApiKey,
-            DeepgramApiKey = settings.DeepgramApiKey
+            DeepgramApiKey = settings.DeepgramApiKey,
+            ModelDirectory = Path.Combine(settings.DataDir, "models")
         };
+        Directory.CreateDirectory(transcriptionSettings.ModelDirectory);
         var engine = TranscriptionFactory.Create(transcriptionSettings);
         var pipeline = new TranscriptionPipeline(
             eventBus,
@@ -109,6 +114,7 @@ public static class AppHost
             SessionManager = sessionManager,
             CaptureSelection = captureSelection,
             Pipeline = pipeline,
+            TranscriptionEngine = engine,
             Orchestrator = orchestrator,
             LicenseService = licenseService,
             Ingestor = ingestor,

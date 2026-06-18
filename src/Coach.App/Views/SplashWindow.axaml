@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Coach.App.Views.SplashWindow"
+        Title="GoalsGuild Coach"
+        WindowDecorations="None"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False"
+        Topmost="True"
+        CanResize="False"
+        Background="#0D0D0F">
+  <Border Background="#0D0D0F" Padding="0">
+    <StackPanel Spacing="0">
+      <Image x:Name="BannerImage"
+             Source="avares://Coach.App/Assets/splash_banner.png"
+             MaxWidth="640"
+             Stretch="Uniform"
+             HorizontalAlignment="Center" />
+      <TextBlock x:Name="LoadingText"
+                 Text="Loading…"
+                 HorizontalAlignment="Center"
+                 Margin="0,14,0,18"
+                 FontSize="13"
+                 Foreground="#DCDCE1" />
+    </StackPanel>
+  </Border>
+</Window>

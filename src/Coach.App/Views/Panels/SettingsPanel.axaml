@@ -2,104 +2,154 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Coach.App.ViewModels"
              x:Class="Coach.App.Views.Panels.SettingsPanel"
-             x:DataType="vm:SettingsViewModel">
-  <ScrollViewer Padding="20">
-    <StackPanel Spacing="16" MaxWidth="720">
-      <TextBlock Text="Settings" FontSize="20" FontWeight="Bold" />
-      <TextBlock Text="Changes are saved to your local .env file. Restart the app if audio or model providers do not pick up immediately."
-                 Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+             x:DataType="vm:SettingsViewModel"
+             HorizontalAlignment="Stretch">
+  <ScrollViewer x:Name="SettingsScroll" Classes="panel-scroll" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Spacing="12" HorizontalAlignment="Stretch"
+                MinWidth="{Binding Bounds.Width, ElementName=SettingsScroll}">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding PanelTitle}" Classes="panel-title" />
+          <TextBlock Text="{Binding RestartNote}" Classes="panel-subtitle" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="nav-help" Content="{Binding HelpButtonLabel}"
+                Command="{Binding ShowPanelHelpCommand}" VerticalAlignment="Top" />
+      </Grid>
 
-      <Expander Header="General" IsExpanded="True">
-        <StackPanel Spacing="8" Margin="0,8,0,0">
-          <TextBlock Text="UI language" />
-          <ComboBox SelectedItem="{Binding UiLanguage}" ItemsSource="{Binding LanguageOptions}" Width="240" />
-          <CheckBox Content="Invert speakers by default" IsChecked="{Binding SpeakerSwap}" />
-          <CheckBox Content="Background call monitoring (Teams / Meet / WhatsApp)" IsChecked="{Binding CallMonitoring}" />
-          <TextBlock Text="Weekly coaching goal (sessions)" />
-          <NumericUpDown Value="{Binding EngagementWeeklyGoal}" Minimum="1" Maximum="14" Width="120" />
+      <Expander Header="{Binding GeneralHeader}" IsExpanded="True">
+        <StackPanel Classes="settings-section" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{Binding LanguageLabel}" />
+          <ComboBox SelectedItem="{Binding UiLanguage}" ItemsSource="{Binding LanguageOptions}" />
+          <CheckBox Content="{Binding SpeakerSwapLabel}" IsChecked="{Binding SpeakerSwap}" />
+          <CheckBox Content="{Binding CallMonitoringLabel}" IsChecked="{Binding CallMonitoring}" />
+          <TextBlock Text="{Binding WeeklyGoalLabel}" />
+          <NumericUpDown Value="{Binding EngagementWeeklyGoal}" Minimum="1" Maximum="14" Width="120" HorizontalAlignment="Left" />
         </StackPanel>
       </Expander>
 
-      <Expander Header="License">
-        <StackPanel Spacing="8" Margin="0,8,0,0">
-          <TextBlock Text="License email" />
+      <Expander Header="{Binding LicenseHeader}" IsExpanded="True">
+        <StackPanel Classes="settings-section" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{Binding LicenseStatus}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding LicenseEmailLabel}" />
           <TextBox Text="{Binding LicenseEmail}" />
-          <TextBlock Text="License key" />
+          <TextBlock Text="{Binding LicenseKeyLabel}" />
           <TextBox Text="{Binding LicenseKey}" PasswordChar="•" />
+          <TextBlock Text="{Binding TrialTokenLabel}" />
+          <TextBox Text="{Binding TrialToken}" PasswordChar="•" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding ActivateLicenseLabel}" Command="{Binding ActivateLicenseCommand}" Classes="primary" />
+            <Button Content="{Binding ActivateTrialLabel}" Command="{Binding ActivateTrialCommand}" Classes="ghost" />
+          </StackPanel>
         </StackPanel>
       </Expander>
 
-      <Expander Header="LLM (coaching AI)" IsExpanded="True">
-        <StackPanel Spacing="8" Margin="0,8,0,0">
-          <TextBlock Text="Provider" />
-          <ComboBox SelectedItem="{Binding LlmProvider}" ItemsSource="{Binding LlmProviders}" Width="320" />
-          <TextBlock Text="Model (blank = provider default)" />
+      <Expander Header="{Binding LlmHeader}" IsExpanded="True">
+        <StackPanel Classes="settings-section" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{Binding LlmProviderLabel}" />
+          <ComboBox SelectedItem="{Binding LlmProvider}" ItemsSource="{Binding LlmProviders}" />
+          <TextBlock Text="{Binding LlmModelLabel}" />
           <TextBox Text="{Binding LlmModel}" />
-          <TextBlock Text="Ollama base URL" />
-          <TextBox Text="{Binding OllamaBaseUrl}" />
-          <TextBlock Text="Suggestion interval (seconds)" />
-          <NumericUpDown Value="{Binding SuggestionInterval}" Minimum="5" Maximum="120" Width="120" />
+          <StackPanel Classes="settings-section" IsVisible="{Binding IsOllamaLlmProvider}" Spacing="8">
+            <TextBlock Text="{Binding OllamaUrlLabel}" />
+            <TextBox Text="{Binding OllamaBaseUrl}" />
+            <TextBlock Text="{Binding OllamaEmbedLabel}" />
+            <TextBox Text="{Binding OllamaEmbedModel}" />
+          </StackPanel>
+          <StackPanel Classes="settings-section" IsVisible="{Binding IsMlxLlmProvider}" Spacing="8">
+            <TextBlock Text="{Binding MlxLmNote}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="12" />
+            <TextBlock Text="{Binding MlxLmMaxTokensLabel}" />
+            <NumericUpDown Value="{Binding MlxLmMaxTokens}" Minimum="256" Maximum="131072" Increment="256" Width="160" HorizontalAlignment="Left" />
+          </StackPanel>
+          <TextBlock Text="{Binding OnlineEvalLabel}" />
+          <TextBox Text="{Binding OnlineEvalModel}" />
+          <TextBlock Text="{Binding PostcallEvalLabel}" />
+          <TextBox Text="{Binding PostcallEvalModel}" />
+          <TextBlock Text="{Binding SuggestionIntervalLabel}" />
+          <NumericUpDown Value="{Binding SuggestionInterval}" Minimum="5" Maximum="120" Width="120" HorizontalAlignment="Left" />
+          <Button Content="{Binding TestLlmLabel}" Command="{Binding TestLlmCommand}" HorizontalAlignment="Left" Classes="ghost" />
         </StackPanel>
       </Expander>
 
-      <Expander Header="Speech-to-text" IsExpanded="True">
-        <StackPanel Spacing="8" Margin="0,8,0,0">
-          <TextBlock Text="STT provider" />
-          <ComboBox SelectedItem="{Binding TranscriptionProvider}" ItemsSource="{Binding TranscriptionProviders}" Width="320" />
-          <TextBlock Text="Cloud model override (OpenAI / Groq / Deepgram)" />
+      <Expander Header="{Binding SttHeader}" IsExpanded="True">
+        <StackPanel Classes="settings-section" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{Binding SttProviderLabel}" />
+          <ComboBox SelectedItem="{Binding TranscriptionProvider}" ItemsSource="{Binding TranscriptionProviders}" />
+          <TextBlock Text="{Binding SttModelLabel}" />
           <TextBox Text="{Binding TranscriptionModel}" />
-          <TextBlock Text="Local Whisper model" />
+          <TextBlock Text="{Binding WhisperModelLabel}" />
           <TextBox Text="{Binding WhisperModel}" />
-          <TextBlock Text="Transcription language hint" />
-          <ComboBox SelectedItem="{Binding LanguageHint}" ItemsSource="{Binding LanguageHints}" Width="240" />
-          <TextBlock Text="Segment duration (seconds)" />
-          <NumericUpDown Value="{Binding TranscriptionSegmentDuration}" Minimum="1" Maximum="10" Increment="0.5" Width="120" />
-          <TextBlock Text="Segment overlap (seconds)" />
-          <NumericUpDown Value="{Binding TranscriptionOverlapDuration}" Minimum="0" Maximum="5" Increment="0.1" Width="120" />
+          <TextBlock Text="{Binding LangHintLabel}" />
+          <ComboBox SelectedItem="{Binding LanguageHint}" ItemsSource="{Binding LanguageHints}" />
+          <TextBlock Text="{Binding SegmentDurationLabel}" />
+          <NumericUpDown Value="{Binding TranscriptionSegmentDuration}" Minimum="1" Maximum="10" Increment="0.5" Width="120" HorizontalAlignment="Left" />
+          <TextBlock Text="{Binding SegmentOverlapLabel}" />
+          <NumericUpDown Value="{Binding TranscriptionOverlapDuration}" Minimum="0" Maximum="5" Increment="0.1" Width="120" HorizontalAlignment="Left" />
+          <Button Content="{Binding TestSttLabel}" Command="{Binding TestSttCommand}" HorizontalAlignment="Left" Classes="ghost" />
         </StackPanel>
       </Expander>
 
-      <Expander Header="Audio capture">
-        <StackPanel Spacing="8" Margin="0,8,0,0">
-          <TextBlock Text="Capture mode" />
-          <ComboBox SelectedItem="{Binding AudioCaptureMode}" ItemsSource="{Binding AudioCaptureModes}" Width="320" />
-          <TextBlock Text="Virtual device name (BlackHole / Voicemeeter)" />
-          <TextBox Text="{Binding BlackholeDeviceName}" />
+      <Expander Header="{Binding AudioHeader}">
+        <StackPanel Classes="settings-section" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{Binding CaptureModeLabel}" />
+          <ComboBox SelectedItem="{Binding AudioCaptureMode}" ItemsSource="{Binding AudioCaptureModes}" />
+          <StackPanel Classes="settings-section" Spacing="8" IsVisible="{Binding ShowVirtualDeviceSettings}">
+            <TextBlock Text="{Binding VirtualDeviceLabel}" />
+            <TextBox Text="{Binding BlackholeDeviceName}" />
+            <TextBlock Text="{Binding AggregateDeviceLabel}" />
+            <TextBox Text="{Binding AggregateDeviceName}" />
+          </StackPanel>
         </StackPanel>
       </Expander>
 
-      <Expander Header="RAG / embeddings">
-        <StackPanel Spacing="8" Margin="0,8,0,0">
-          <TextBlock Text="Embedding provider" />
-          <ComboBox SelectedItem="{Binding RagEmbedProvider}" ItemsSource="{Binding RagEmbedProviders}" Width="240" />
+      <Expander Header="{Binding RagHeader}">
+        <StackPanel Classes="settings-section" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{Binding EmbedProviderLabel}" />
+          <ComboBox SelectedItem="{Binding RagEmbedProvider}" ItemsSource="{Binding RagEmbedProviders}" />
+          <TextBlock Text="{Binding EmbedNote}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="12" />
+          <StackPanel Classes="settings-section" IsVisible="{Binding IsOllamaEmbedProvider}" Spacing="8">
+            <TextBlock Text="{Binding OllamaEmbedLabel}" />
+            <TextBox Text="{Binding OllamaEmbedModel}" />
+          </StackPanel>
+          <StackPanel Classes="settings-section" IsVisible="{Binding IsMlxEmbedProvider}" Spacing="8">
+            <TextBlock Text="{Binding MlxEmbedModelLabel}" />
+            <TextBox Text="{Binding MlxEmbedModel}" />
+            <TextBlock Text="{Binding MlxEmbedMaxLengthLabel}" />
+            <NumericUpDown Value="{Binding MlxEmbedMaxLength}" Minimum="64" Maximum="8192" Increment="64" Width="160" HorizontalAlignment="Left" />
+          </StackPanel>
         </StackPanel>
       </Expander>
 
-      <Expander Header="API keys (stored securely when possible)">
-        <StackPanel Spacing="8" Margin="0,8,0,0">
-          <TextBlock Text="OpenAI" />
-          <TextBox Text="{Binding OpenAiApiKey}" PasswordChar="•" />
-          <TextBlock Text="Anthropic" />
-          <TextBox Text="{Binding AnthropicApiKey}" PasswordChar="•" />
-          <TextBlock Text="Gemini" />
-          <TextBox Text="{Binding GeminiApiKey}" PasswordChar="•" />
-          <TextBlock Text="Groq" />
-          <TextBox Text="{Binding GroqApiKey}" PasswordChar="•" />
-          <TextBlock Text="OpenRouter" />
-          <TextBox Text="{Binding OpenrouterApiKey}" PasswordChar="•" />
-          <TextBlock Text="Deepgram" />
-          <TextBox Text="{Binding DeepgramApiKey}" PasswordChar="•" />
-          <TextBlock Text="Notion" />
+      <Expander Header="{Binding NotionHeader}">
+        <StackPanel Classes="settings-section" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{Binding NotionTokenLabel}" />
           <TextBox Text="{Binding NotionToken}" PasswordChar="•" />
+          <TextBlock Text="{Binding NotionPageLabel}" />
+          <TextBox Text="{Binding NotionPageId}" />
+          <TextBlock Text="{Binding NotionDatabaseLabel}" />
+          <TextBox Text="{Binding NotionDatabaseId}" />
+          <TextBlock Text="{Binding OpenAiBaseUrlLabel}" />
+          <TextBox Text="{Binding OpenAiBaseUrl}" />
+          <TextBlock Text="{Binding OpenAiKeyLabel}" />
+          <TextBox Text="{Binding OpenAiApiKey}" PasswordChar="•" />
+          <TextBlock Text="{Binding AnthropicKeyLabel}" />
+          <TextBox Text="{Binding AnthropicApiKey}" PasswordChar="•" />
+          <TextBlock Text="{Binding GeminiKeyLabel}" />
+          <TextBox Text="{Binding GeminiApiKey}" PasswordChar="•" />
+          <TextBlock Text="{Binding GroqKeyLabel}" />
+          <TextBox Text="{Binding GroqApiKey}" PasswordChar="•" />
+          <TextBlock Text="{Binding OpenrouterKeyLabel}" />
+          <TextBox Text="{Binding OpenrouterApiKey}" PasswordChar="•" />
+          <TextBlock Text="{Binding DeepgramKeyLabel}" />
+          <TextBox Text="{Binding DeepgramApiKey}" PasswordChar="•" />
         </StackPanel>
       </Expander>
 
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="Save Settings" Command="{Binding SaveCommand}" Classes="primary" />
-        <Button Content="Clear sessions" Command="{Binding ClearSessionsCommand}" />
-        <Button Content="Clear knowledge base" Command="{Binding ClearKnowledgeCommand}" />
+        <Button Content="{Binding SaveLabel}" Command="{Binding SaveCommand}" Classes="primary" />
+        <Button Content="{Binding ClearSessionsLabel}" Command="{Binding ClearSessionsCommand}" Classes="ghost" />
+        <Button Content="{Binding ClearKnowledgeLabel}" Command="{Binding ClearKnowledgeCommand}" Classes="ghost" />
       </StackPanel>
-      <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}" />
+      <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

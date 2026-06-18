@@ -46,6 +46,7 @@ public sealed class AudioPipelineBridge : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        FrameWriter.TryComplete();
         await _cts.CancelAsync();
         _pipelineChannel.Writer.TryComplete();
         if (_bridgeTask is not null)

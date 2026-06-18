@@ -70,7 +70,10 @@ public sealed class CoverLetterAgent : BaseAgent
 
         var language = DetectLanguage(context);
         var company = context.GetValueOrDefault("company_name")?.ToString() ?? string.Empty;
-        var prompt = $"Company: {company}\nCV:\n{cv[..Math.Min(cv.Length, 6000)]}\n\nJob:\n{jd[..Math.Min(jd.Length, 6000)]}";
+        var tone = context.GetValueOrDefault("tone")?.ToString()?.Trim();
+        if (string.IsNullOrWhiteSpace(tone))
+            tone = "professional";
+        var prompt = $"Company: {company}\nTone: {tone}\nCV:\n{cv[..Math.Min(cv.Length, 6000)]}\n\nJob:\n{jd[..Math.Min(jd.Length, 6000)]}";
 
         try
         {

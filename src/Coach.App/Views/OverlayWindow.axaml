@@ -3,22 +3,62 @@
         xmlns:vm="using:Coach.App.ViewModels"
         x:Class="Coach.App.Views.OverlayWindow"
         x:DataType="vm:OverlayViewModel"
-        Width="360" SizeToContent="Height"
+        Width="360" MaxHeight="620" SizeToContent="Height"
         CanResize="False" ShowInTaskbar="False"
         Topmost="True" SystemDecorations="None"
         TransparencyLevelHint="Transparent"
         ExtendClientAreaToDecorationsHint="True"
         Background="Transparent"
-        IsVisible="False">
-  <Border Background="#CC1C1C1E" CornerRadius="12" BorderBrush="#3A3A3C" BorderThickness="1" Padding="10" Margin="8">
-    <StackPanel Spacing="8">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="Live Coaching" FontWeight="SemiBold" />
-        <TextBlock Grid.Column="1" Text="● LIVE" Foreground="#FF453A" IsVisible="{Binding IsLive}" />
-      </Grid>
-      <ListBox ItemsSource="{Binding Suggestions}" MaxHeight="420" />
-      <TextBlock Text="Tips will appear here during calls." Foreground="{StaticResource MutedBrush}"
-                 IsVisible="{Binding ShowEmptyHint}" />
+        IsVisible="{Binding IsVisible}">
+  <Border x:Name="RootBorder" Background="#E81C1C1E" CornerRadius="14"
+          BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+          Padding="0" Margin="8" BoxShadow="0 8 32 0 #40000000">
+    <StackPanel Spacing="0">
+      <Border x:Name="HeaderBar" Background="{StaticResource SurfaceBrush}"
+              CornerRadius="14,14,0,0" Padding="12,10"
+              PointerPressed="HeaderBar_OnPointerPressed"
+              PointerMoved="HeaderBar_OnPointerMoved"
+              PointerReleased="HeaderBar_OnPointerReleased">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+          <Border Grid.Column="1" Background="#33FF453A" CornerRadius="6" Padding="6,2" Margin="8,0"
+                  VerticalAlignment="Center" IsVisible="{Binding IsLive}">
+            <TextBlock Text="{Binding LiveLabel}" Foreground="{StaticResource DangerBrush}"
+                       FontSize="11" FontWeight="Bold" />
+          </Border>
+          <Button Grid.Column="2" Content="{Binding MinimizeLabel}" Command="{Binding ToggleMinimizeCommand}"
+                  Classes="ghost" Width="28" Height="28" Padding="0" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <ScrollViewer MaxHeight="520" IsVisible="{Binding !IsMinimized}" Margin="0,0,0,6">
+        <StackPanel Spacing="8" Margin="12,10">
+          <TextBlock Text="{Binding EmptyHint}" Foreground="{StaticResource MutedBrush}"
+                     TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,16"
+                     FontSize="12" IsVisible="{Binding ShowEmptyHint}" />
+          <ItemsControl ItemsSource="{Binding SuggestionCards}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OverlaySuggestionItem">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding SeparatorLabel}" Foreground="{StaticResource MutedBrush}"
+                             FontSize="10" HorizontalAlignment="Center" IsVisible="{Binding HasSeparator}" />
+                  <Border Classes="tip-card" Background="{StaticResource PaneBrush}" Padding="12,10">
+                    <Grid ColumnDefinitions="4,*" ColumnSpacing="10">
+                      <Rectangle Grid.Column="0" Fill="{Binding UrgencyColor}" RadiusX="2" RadiusY="2" />
+                      <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap"
+                                   FontWeight="SemiBold" FontSize="12" LineHeight="18" />
+                        <TextBlock Text="{Binding ActionDisplay}" Foreground="{StaticResource MutedBrush}"
+                                   FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasAction}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
     </StackPanel>
   </Border>
 </Window>
